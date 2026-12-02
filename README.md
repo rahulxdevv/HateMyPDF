@@ -6,7 +6,7 @@ Every tool executes locally inside your web browser using HTML5 Canvas, WebAssem
 
 <img width="1366" height="768" alt="HateMyPDF homepage" src="https://github.com/user-attachments/assets/7802c60e-3538-47aa-b747-14f002e1eb07" />
 
-Built and maintained by [Rahul Kumar (@rahulxdevv)](https://github.com/rahulxdevv).
+Built and maintained by [Rahul (@rahulxdevv)](https://github.com/rahulxdevv).
 
 ---
 
@@ -112,7 +112,7 @@ npm run preview
 
 ## Credits
 
-- Created and maintained by **[Rahul Kumar](https://github.com/rahulxdevv)** ([@rahulxdevv](https://github.com/rahulxdevv)).
+- Created and maintained by **[Rahul](https://github.com/rahulxdevv)** ([@rahulxdevv](https://github.com/rahulxdevv)).
 - Built with [Astro](https://astro.build/), [Tailwind CSS](https://tailwindcss.com/), [Lucide](https://lucide.dev/), [pdf-lib](https://pdf-lib.js.org/) and [PDF.js](https://mozilla.github.io/pdf.js/).
 - Geist typeface by [Vercel](https://vercel.com/font).
 

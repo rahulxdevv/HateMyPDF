@@ -149,8 +149,6 @@ const schema = [
 
           <div class="pt-2 text-left">
             <h2 data-context-title class="text-[24px] font-semibold tracking-[-0.035em] text-white">All {totalTools} tools</h2>
-            <p data-context-desc class="mt-2 max-w-[500px] text-balance text-[12px] leading-5 text-neutral-500">Every tool in the catalog in one searchable grid. Open a category or type a task to narrow it down.</p>
-            <p class="mt-1.5 text-[11px] text-neutral-500"><span data-count>{totalTools}</span> <span data-count-label>tools</span></p>
           </div>
 
           <section id="recent-files" data-recent-wrap class="mt-6 hidden scroll-mt-24 rounded-xl border border-white/[0.07] bg-[#111214]">
@@ -212,10 +210,7 @@ const schema = [
     const input = document.getElementById('tool-search') as HTMLInputElement | null;
     const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-tool-card]'));
     const navButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-mode]'));
-    const count = document.querySelector<HTMLElement>('[data-count]');
-    const countLabel = document.querySelector<HTMLElement>('[data-count-label]');
     const title = document.querySelector<HTMLElement>('[data-context-title]');
-    const desc = document.querySelector<HTMLElement>('[data-context-desc]');
     const empty = document.querySelector<HTMLElement>('[data-empty]');
     const emptyTitle = document.querySelector<HTMLElement>('[data-empty-title]');
     const emptyDesc = document.querySelector<HTMLElement>('[data-empty-desc]');
@@ -236,16 +231,9 @@ const schema = [
       return navButtons.find((button) => button.dataset.mode === id);
     }
 
-    function updateContext(total: number, query: string) {
+    function updateContext(query: string) {
       const active = query ? null : buttonFor(mode);
       if (title) title.textContent = query ? 'Search results' : (active?.dataset.name || 'All tools');
-      if (desc) {
-        desc.textContent = query
-          ? (total === 1 ? 'One tool matches this search across every category.' : total + ' tools match this search across every category.')
-          : (active?.dataset.desc || 'Every tool in the catalog in one searchable grid. Open a category or type a task to narrow it down.');
-      }
-      if (count) count.textContent = String(total);
-      if (countLabel) countLabel.textContent = 'tools';
     }
 
     function apply() {
@@ -271,7 +259,7 @@ const schema = [
           : 'Try a shorter phrase, or browse a category from the list.';
       }
 
-      updateContext(pool.length, query);
+      updateContext(query);
       navButtons.forEach((button) => {
         const isPressed = !query && button.dataset.mode === mode;
         button.classList.toggle('is-active', isPressed);

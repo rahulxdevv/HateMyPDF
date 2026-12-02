@@ -97,7 +97,7 @@
     .tool-slider {
         height: 6px;
         border-radius: 999px;
-        background: rgba(255, 255, 255, 0.1);
+        background: linear-gradient(90deg, #22c55e var(--fill, 0%), rgba(255, 255, 255, 0.1) var(--fill, 0%));
     }
 
     .tool-slider::-webkit-slider-thumb {

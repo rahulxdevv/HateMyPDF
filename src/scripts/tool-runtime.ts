@@ -247,14 +247,25 @@ export function initToolRuntime(): void {
     return raw + (field.suffix || '');
   }
 
-  function syncSliderOutputs(): void {
-    for (const field of fields) {
-      if (field.type !== 'slider') continue;
-      const input = fieldsHost.querySelector<HTMLInputElement>('#field-' + field.id);
-      const output = fieldsHost.querySelector<HTMLElement>('[data-slider-output="' + field.id + '"]');
-      if (input && output) output.textContent = sliderText(field, input.value);
-    }
-  }
+ function paintSlider(input: HTMLInputElement): void {
+ const min = Number(input.min || 0);
+ const max = Number(input.max || 100);
+ const value = Number(input.value || 0);
+ const span = max - min;
+ const percent = span > 0 ? ((value - min) / span) * 100 : 0;
+ input.style.setProperty('--fill', Math.min(100, Math.max(0, percent)) + '%');
+ }
+
+ function syncSliderOutputs(): void {
+ for (const field of fields) {
+ if (field.type !== 'slider' && field.type !== 'range') continue;
+ const input = fieldsHost.querySelector<HTMLInputElement>('#field-' + field.id);
+ if (input) paintSlider(input);
+ if (field.type !== 'slider') continue;
+ const output = fieldsHost.querySelector<HTMLElement>('[data-slider-output="' + field.id + '"]');
+ if (input && output) output.textContent = sliderText(field, input.value);
+ }
+ }
 
   fieldsHost.innerHTML = fields.map(fieldMarkup).join('');
 
@@ -807,6 +818,7 @@ export function initToolRuntime(): void {
   fieldsHost.addEventListener('input', (event) => {
     const target = event.target as HTMLInputElement;
     if (target.type === 'range') {
+ paintSlider(target);
       const output = fieldsHost.querySelector<HTMLElement>('[data-range-output="' + target.id.replace('field-', '') + '"]');
       const field = fields.find((item) => item.id === target.id.replace('field-', ''));
       if (output) output.textContent = target.value + (field?.suffix || '');
