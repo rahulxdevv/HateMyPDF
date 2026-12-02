@@ -2,7 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
-import { Plus, Minus } from 'lucide-astro';
+import { Plus, Minus, Star } from 'lucide-astro';
 import { tools, relatedTools } from '../../data/tools/index';
 import { categoryMap } from '../../data/categories';
 import type { Tool } from '../../lib/tools/types';
@@ -95,17 +95,38 @@ const schema = [
         <span class="text-neutral-300">{tool.name}</span>
       </nav>
 
-      <div class="max-w-2xl">
-        <h1 class="text-[34px] font-semibold leading-[1.04] tracking-[-0.045em] text-white sm:text-[42px]">{tool.name}</h1>
-        <p class="mt-3 max-w-2xl text-[13px] leading-6 text-neutral-400 sm:text-[14px]">{tool.desc}</p>
+      <div class="mx-auto max-w-2xl text-center">
+        <div class="flex flex-col items-center gap-2 sm:flex-row sm:items-start sm:justify-center">
+          <h1 class="text-[34px] font-semibold leading-[1.04] tracking-[-0.045em] text-white sm:text-[42px]">{tool.name}</h1>
+          <button
+            type="button"
+            class="mt-1.5 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.08] px-2.5 text-[10.5px] font-medium text-neutral-500 transition-colors hover:border-white/[0.16] hover:text-white"
+            data-favorite={tool.slug}
+            data-favorite-name={tool.name}
+            aria-pressed="false"
+            aria-label={'Add ' + tool.name + ' to favorites'}
+            title="Add to favorites"
+          >
+            <Star class="h-3.5 w-3.5" stroke-width={1.8} />
+            <span data-favorite-label>Favorite</span>
+          </button>
+        </div>
+        <p class="mx-auto mt-3 max-w-2xl text-[13px] leading-6 text-neutral-400 sm:text-[14px]">{tool.desc}</p>
       </div>
 
-      <div id="tool-app" class="mt-8" data-tool={tool.slug}></div>
+      {tool.slug === 'csv-studio' ? (
+        <div class="mx-auto mt-10 max-w-xl rounded-xl border border-white/[0.07] bg-[#111214] p-8 text-center">
+          <p class="text-[12.5px] leading-6 text-neutral-400">Open the workspace to inspect rows, sort columns, filter, clean duplicates and export a fresh file.</p>
+          <a href="/tools/csv-studio" class="mt-5 inline-flex h-10 items-center rounded-lg bg-[#22c55e] px-4 text-[12px] font-semibold text-[#06130a] no-underline transition-colors hover:bg-[#4ade80]">Open CSV Studio</a>
+        </div>
+      ) : (
+        <div id="tool-app" class="mt-8" data-tool={tool.slug}></div>
+      )}
 
       <section class="mt-16 grid gap-8 border-t border-white/[0.07] pt-10 lg:grid-cols-[0.75fr_1.25fr] lg:gap-16">
-        <div>
+        <div class="text-center lg:text-left">
           <h2 class="text-[22px] font-semibold leading-tight tracking-[-0.035em] text-white sm:text-[26px]">A few details</h2>
-          <p class="mt-3 max-w-sm text-[12px] leading-5 text-neutral-500">How {tool.name} handles input, limits and price.</p>
+          <p class="mx-auto mt-3 max-w-sm text-[12px] leading-5 text-neutral-500 lg:mx-0">How {tool.name} handles input, limits and price.</p>
         </div>
         <div class="border-t border-white/[0.07]">
           {faqs.map((item) => (
@@ -126,9 +147,9 @@ const schema = [
 
       {related.length > 0 && (
         <section class="mt-16">
-          <div class="flex flex-wrap items-end justify-between gap-3">
+          <div class="text-center">
             <h2 class="text-[22px] font-semibold tracking-[-0.03em] text-white">Related tools</h2>
-            <a href={category.hub} class="text-[11.5px] font-medium text-neutral-400 no-underline transition-colors hover:text-white">All {category.name.toLowerCase()} tools</a>
+            <a href={category.hub} class="mt-1.5 inline-block text-[11.5px] font-medium text-neutral-400 no-underline transition-colors hover:text-white">All {category.name.toLowerCase()} tools</a>
           </div>
           <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {related.map((item) => (

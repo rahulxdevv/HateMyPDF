@@ -5,7 +5,7 @@ import CategoryIcon from './CategoryIcon.astro';
 import { categories } from '../data/categories';
 import { counts, totalTools, featuredTools } from '../data/tools/index';
 
-const popular = featuredTools.slice(0, 6);
+const popular = featuredTools.slice(0, 5);
 
 const resourceLinks = [
   { label: 'About the site', href: '/about', icon: Info, meta: 'Page' },
@@ -79,83 +79,75 @@ const resourceFiles = [
   </div>
 
   <div id="mega-dropdown-container" class="pointer-events-none absolute left-0 right-0 top-full z-50 hidden w-full">
-    <div class="pointer-events-auto mx-auto w-full max-w-[1060px] px-5 pt-3 md:px-8">
-      <div class="overflow-hidden rounded-xl border border-white/[0.09] bg-[#111214]">
-        <div id="panel-tools" class="dropdown-panel hidden">
-          <div class="grid gap-6 p-5 lg:grid-cols-[minmax(0,1fr)_280px] lg:p-6">
+    <div class="pointer-events-auto mx-auto w-full max-w-[860px] px-5 pt-2.5 md:px-8">
+      <div class="w-full">
+        <div id="panel-tools" class="dropdown-panel hidden overflow-hidden rounded-xl border border-white/[0.09] bg-[#111214]">
+          <div class="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_210px]">
             <div>
-              <div class="mb-3 flex items-center justify-between">
-                <p class="text-[11px] font-medium text-neutral-500">Browse by category</p>
-                <a href="/tools" class="text-[11px] font-medium text-neutral-400 no-underline transition-colors hover:text-white">All {totalTools} tools</a>
+              <div class="mb-2 flex items-center justify-between">
+                <p class="text-[10.5px] font-medium text-neutral-500">Browse by category</p>
+                <a href="/tools" class="text-[10.5px] font-medium text-neutral-400 no-underline transition-colors hover:text-white">All {totalTools} tools</a>
               </div>
-              <div class="grid gap-1 sm:grid-cols-2">
+              <div class="grid grid-cols-2 gap-0.5 sm:grid-cols-3">
                 {categories.map((category) => (
-                  <a href={category.hub} class="flex items-center gap-3 rounded-lg px-3 py-2.5 no-underline transition-colors hover:bg-white/[0.045]">
-                    <CategoryIcon id={category.id} class="h-4 w-4 shrink-0 text-neutral-500" />
-                    <span class="min-w-0 flex-1">
-                      <span class="text-[13px] font-medium text-white">{category.name}</span>
-                    </span>
-                    <span class="text-[10px] text-neutral-600">{counts[category.id] || 0}</span>
+                  <a href={category.hub} class="flex items-center gap-2 rounded-md px-2 py-1.5 no-underline transition-colors hover:bg-white/[0.045]">
+                    <CategoryIcon id={category.id} class="h-3.5 w-3.5 shrink-0 text-neutral-500" />
+                    <span class="min-w-0 flex-1 truncate text-[12px] font-medium text-white">{category.name}</span>
+                    <span class="text-[9.5px] text-neutral-600">{counts[category.id] || 0}</span>
                   </a>
                 ))}
               </div>
             </div>
 
-            <div class="border-t border-white/[0.07] pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-              <p class="mb-3 text-[11px] font-medium text-neutral-500">Popular tools</p>
+            <div class="border-t border-white/[0.07] pt-3 lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
+              <p class="mb-2 text-[10.5px] font-medium text-neutral-500">Popular tools</p>
               <div class="space-y-0.5">
                 {popular.map((tool) => (
-                  <a href={'/tools/' + tool.slug} class="flex items-center justify-between gap-3 rounded-md px-2.5 py-2 no-underline transition-colors hover:bg-white/[0.05]">
-                    <span class="truncate text-[12px] text-neutral-300">{tool.name}</span>
+                  <a href={'/tools/' + tool.slug} class="block truncate rounded-md px-2 py-1.5 text-[11.5px] text-neutral-300 no-underline transition-colors hover:bg-white/[0.05] hover:text-white">
+                    {tool.name}
                   </a>
                 ))}
               </div>
-              <a href="/tools" class="mt-4 inline-flex h-10 w-full items-center justify-center rounded-lg bg-[#22c55e] text-[12px] font-semibold text-[#06130a] no-underline transition-colors hover:bg-[#4ade80]">
+              <a href="/tools" class="mt-2 block px-2 py-1 text-[10.5px] font-medium text-[#22c55e] no-underline transition-colors hover:text-[#4ade80]">
                 Open the catalog
               </a>
             </div>
           </div>
         </div>
-        <div id="panel-resources" class="dropdown-panel hidden">
-          <div class="grid gap-6 p-5 lg:grid-cols-[minmax(0,1fr)_280px] lg:p-6">
+        <div id="panel-resources" class="dropdown-panel mx-auto hidden w-full max-w-[640px] overflow-hidden rounded-xl border border-white/[0.09] bg-[#111214]">
+          <div class="grid gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_170px]">
             <div>
-              <div class="mb-3 flex items-center justify-between">
-                <p class="text-[11px] font-medium text-neutral-500">Site and policies</p>
-                <a href="/resources" class="text-[11px] font-medium text-neutral-400 no-underline transition-colors hover:text-white">All resources</a>
+              <div class="mb-2 flex items-center justify-between">
+                <p class="text-[10.5px] font-medium text-neutral-500">Site and policies</p>
+                <a href="/resources" class="text-[10.5px] font-medium text-neutral-400 no-underline transition-colors hover:text-white">All resources</a>
               </div>
-              <div class="flex flex-col gap-1">
+              <div class="grid gap-0.5 sm:grid-cols-2">
                 {resourceLinks.map((link) => {
                   const Icon = link.icon;
                   return (
-                    <a href={link.href} class="flex items-center gap-3 rounded-lg px-3 py-2.5 no-underline transition-colors hover:bg-white/[0.045]">
-                      <Icon class="h-4 w-4 shrink-0 text-neutral-500" stroke-width={1.8} />
-                      <span class="min-w-0 flex-1">
-                        <span class="block truncate text-[13px] font-medium text-white">{link.label}</span>
-                      </span>
-                      <span class="text-[10px] text-neutral-600">{link.meta}</span>
+                    <a href={link.href} class="flex items-center gap-2 rounded-md px-2 py-1.5 no-underline transition-colors hover:bg-white/[0.045]">
+                      <Icon class="h-3.5 w-3.5 shrink-0 text-neutral-500" stroke-width={1.8} />
+                      <span class="min-w-0 flex-1 truncate text-[11.5px] font-medium text-white">{link.label}</span>
                     </a>
                   );
                 })}
               </div>
             </div>
 
-            <div class="flex flex-col border-t border-white/[0.07] pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-              <p class="mb-3 text-[11px] font-medium text-neutral-500">Search and AI files</p>
+            <div class="border-t border-white/[0.07] pt-3 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
+              <p class="mb-2 text-[10.5px] font-medium text-neutral-500">Feeds and files</p>
               <div class="space-y-0.5">
                 {resourceFiles.map((file) => {
                   const Icon = file.icon;
                   return (
-                    <a href={file.href} class="flex items-center gap-3 rounded-md px-2.5 py-2 no-underline transition-colors hover:bg-white/[0.05]">
+                    <a href={file.href} class="flex items-center gap-2 rounded-md px-2 py-1.5 no-underline transition-colors hover:bg-white/[0.05]">
                       <Icon class="h-3.5 w-3.5 shrink-0 text-neutral-500" stroke-width={1.8} />
-                      <span class="min-w-0 flex-1 truncate text-[12px] text-neutral-300">{file.label}</span>
-                      <span class="text-[10px] text-neutral-600">{file.meta}</span>
+                      <span class="min-w-0 flex-1 truncate text-[11px] text-neutral-300">{file.label}</span>
+                      <span class="text-[9.5px] text-neutral-600">{file.meta}</span>
                     </a>
                   );
                 })}
               </div>
-              <a href="/resources" class="mt-4 inline-flex h-10 w-full items-center justify-center rounded-lg bg-[#22c55e] text-[12px] font-semibold text-[#06130a] no-underline transition-colors hover:bg-[#4ade80]">
-                Open resources
-              </a>
             </div>
           </div>
         </div>

@@ -143,5 +143,9 @@ const mergedJsonLd = jsonLd
   </head>
   <body class="bg-[#0E0F10] text-[#E5E5E5] antialiased selection:bg-[#22c55e] selection:text-black">
     <slot />
+    <script>
+      import { initFavoriteButtons } from '../scripts/library';
+      initFavoriteButtons();
+    </script>
   </body>
 </html>

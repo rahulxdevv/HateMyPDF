@@ -1,209 +1,97 @@
 ---
-title: "Why PDF Files Expand in Size When Merging or Converting: Deep Technical Analysis"
-description: "Comprehensive 2000+ word technical guide explaining why PDF file sizes balloon during merge and conversion operations, how font subset duplication works, and how to compact PDFs locally."
+title: "Why PDFs Grow When You Merge or Convert Them"
+description: "Font subsets, image encodings, incremental saves and rasterisation traps: the technical reasons a small PDF becomes a large one, and what actually helps."
 publishDate: 2026-07-28
 tags: ["pdf", "troubleshooting", "privacy"]
 draft: false
-relatedTools: ["compress-pdf", "merge-pdf", "pdf-to-images", "pdf-to-word"]
+relatedTools: ["compress-pdf", "merge-pdf", "pdf-to-images", "pdf-inspector"]
 ---
 
-One of the most frustrating experiences in digital document management is merging two 1 MB PDF files only to produce a 15 MB output document. Or converting a single-page Word file containing a couple of paragraphs into a PDF and watching the file size balloon by 1000%.
+Merging two 1 MB PDFs and getting a 15 MB file back feels arbitrary. Converting a two-paragraph document to PDF and watching the size jump tenfold feels worse.
 
-To most users, this size expansion feels completely random. However, PDF file size bloat is governed by precise mathematical and architectural factors within the PDF (ISO 32000) binary specification. 
+The growth is not random. It comes from how PDF stores fonts, images and revisions. Once you know where the bytes go, the fixes stop looking like guesswork.
 
-In this 2,100+ word technical deep dive, we analyze the root causes of PDF file size expansion during merge, conversion, and editing workflows. We deconstruct font subset duplication, uncompressed stream dictionaries, color space transformations, vector rasterization traps, and incremental revision logs—and show how to compact PDFs in your browser without uploading them.
+## Text is almost never the problem
 
----
+The instruction to draw a character takes a few bytes. Even a long contract has only a few kilobytes of text operators. When a PDF grows, the extra bytes are usually in resources: embedded fonts, image streams, colour profiles, embedded files or repeated page content.
 
-## 1. The Core Architecture of PDF File Size
+This is why "convert to PDF" often enlarges a document. The text itself is cheap; the font embedding and image handling around it are not.
 
-To understand why PDFs expand, we must examine how data is structured inside a PDF document.
+## Reason 1: Each document brings its own font subset
 
-A PDF is not a continuous stream of formatted text like an HTML document. Instead, a PDF is an object-oriented database consisting of independent objects linked via a **Cross-Reference Table (`xref`)**.
+PDF engines embed fonts so the page renders identically everywhere. To save space, they usually embed a subset: only the glyphs that appear in that document.
 
-```
-┌──────────────────────────────────────────────────────────────┐
-│ PDF File Binary Structure                                    │
-├──────────────────────────────────────────────────────────────┤
-│ 1. Header  (%PDF-1.7)                                        │
-├──────────────────────────────────────────────────────────────┤
-│ 2. Document Catalog & Page Tree                              │
-├──────────────────────────────────────────────────────────────┤
-│ 3. Content Streams (Vector commands, text positioning)       │
-├──────────────────────────────────────────────────────────────┤
-│ 4. Resource Dictionaries (Embedded Fonts, Images, Color)     │
-├──────────────────────────────────────────────────────────────┤
-│ 5. Cross-Reference Table (xref)                              │
-├──────────────────────────────────────────────────────────────┤
-│ 6. Trailer                                                   │
-└──────────────────────────────────────────────────────────────┘
-```
+Suppose three reports were exported from the same design system:
 
-When a document expands, the size increase rarely comes from the text content itself. Text operations represent only a tiny fraction of the total byte count. Rather, size expansion stems from **Resource Dictionaries**—specifically embedded font programs, unoptimized image streams, and redundant metadata trees.
+- Report A uses Inter Regular for 41 glyphs.
+- Report B uses Inter Regular for a different 38 glyphs.
+- Report C uses Inter Regular for another 55 glyphs.
 
----
+Each report carries its own font program. When you merge them, a straightforward merge copies the pages together with their resources. It does not rewrite the glyph tables to produce one combined subset. The merged file can end up with three font programs for the same typeface.
 
-## 2. Factor 1: Duplicate Font Embedding & Subsetting Overhead
+The size of that overhead depends on the font. A full TrueType program for a Latin typeface is often several hundred kilobytes. A subset for a page of body text is usually tens of kilobytes. Ten documents with overlapping subsets can add a few hundred kilobytes of redundant font data, and system fonts with large glyph coverage can add more.
 
-Typography is the single most common cause of unexpected PDF file expansion during merge operations.
+Merging those subsets is possible in principle, but it is real engineering: you have to unify glyph identifiers, rewrite the encoding and the font descriptor, and check that every page still maps to the right glyphs. A merge tool that does not do this should not claim it has "deduplicated fonts".
 
-### Understanding Font Subsetting
-When a document is converted to PDF, the application embeds font files (such as TrueType `.ttf` or OpenType `.otf` files) into the document so that the PDF renders identically on any computer, regardless of installed system fonts.
+## Reason 2: Images are re-encoded, sometimes badly
 
-To save space, PDF engines perform **Font Subsetting**:
-- Full TrueType Font (*Inter Regular*): Contains over 1,200 character glyphs ($\approx 450 \text{ KB}$).
-- Subset Font: Embedded font containing only the 35 distinct character glyphs actually present in the document ($\approx 25 \text{ KB}$).
+Images are usually the biggest objects in a PDF. Two failures are common.
 
-```
-Full Font File (450 KB)  ──>  Font Subsetting Engine  ──>  Subset Font Dictionary (25 KB)
-```
+**Lossless compression applied to photographs.** JPEG data can be stored in a PDF as-is with `DCTDecode`. If a pipeline decodes a JPEG into raw pixels and then compresses them with Flate (zlib), the result is often far larger. Flate is good at repeated byte patterns, which is why it works well for diagrams, screenshots and text. It is poor at photographic noise.
 
-### The Merge Duplication Problem
-When you merge ten separate PDF files created by different applications or users:
+**High DPI rasterisation of vector pages.** Some converters flatten complex pages, such as slides with transparency and shadows, into a bitmap. A page area rendered at 600 DPI can easily reach tens of megabytes. The vector version may have been a few kilobytes.
 
-1. **Document 1** contains a subset of *Inter Regular* (Object ID `12 0 R`).
-2. **Document 2** contains another subset of *Inter Regular* (Object ID `24 0 R`).
-3. **Document 3** contains another subset of *Inter Regular* (Object ID `36 0 R`).
+A rough guide to why this hurts:
 
-Naive PDF merging tools simply concatenate the object trees from each source file without inspecting internal font tables. As a result, the output merged PDF contains **ten separate embedded font dictionaries** for the exact same font family!
+- Raw RGB bytes = width x height x 3
+- A 3840 x 2160 image is 8,294,400 pixels, or 24,883,200 bytes uncompressed, about 23.7 MiB
+- A page rendered at 600 DPI covers far more pixels than the same page displayed at screen size
 
-```
-Unoptimized Merge Pipeline (File Inflation):
-[Page 1 + Inter Subset 1] + [Page 2 + Inter Subset 2] + [Page 3 + Inter Subset 3]
-  │
-  └── Output: 3x Font Objects embedded (75 KB font overhead for 3 pages!)
+Compressed image streams are much smaller than the raw values above, but the decoded pixels still have to exist in memory while the page is processed.
 
-Merge pipeline with font-subset deduplication (Compact):
-[Page 1 + Inter Subset 1] + [Page 2 + Inter Subset 2] + [Page 3 + Inter Subset 3]
-  │
-  ├── 1. Parse CFF / CMap Glyph Tables
-  ├── 2. Unify character glyph maps into single Font Dictionary
-  └── Output: 1x Unified Font Object (28 KB total font overhead!)
-```
+## Reason 3: Incremental saves keep old objects
 
-When documents utilize multiple custom corporate typefaces across dozens of merged pages, duplicate font subsetting alone can add **5 MB to 20 MB of redundant binary data**.
+PDF is designed for incremental updates. An editor can append a modified catalog, new page objects and a new cross-reference section instead of rewriting the whole file.
 
----
+The old objects usually stay in the file. If you delete pages and save incrementally, the byte ranges for those pages may still be present, simply unreferenced. Repeated edits can grow a document even as its visible content shrinks.
 
-## 3. Factor 2: Image Stream Compression & Color Space Conversion
+A full rewrite can drop unreferenced objects. That is one of the more reliable ways to reduce size, and it is also the least glamorous. It rarely produces the dramatic savings of image re-encoding, but it does not damage the content.
 
-Images embedded inside PDFs account for the majority of raw byte weight. During file conversion or editing, image streams frequently undergo accidental un-compression or color space expansion.
+## Reason 4: Everything that rides along
 
-### A. Color Space Expansion: RGB vs. CMYK
-Digital displays display images using 3-channel **RGB** (Red, Green, Blue) color space. Commercial printing presses require 4-channel **CMYK** (Cyan, Magenta, Yellow, Key/Black) color space.
+Metadata, thumbnails, embedded file attachments, unused page templates and duplicate colour profiles all add weight. A document that has passed through several tools and email systems often carries more than its author intended.
 
-$$ \text{RGB Raw Byte Memory} = \text{Width} \times \text{Height} \times 3 \text{ bytes} $$
+Stripping metadata is easy and safe. Stripping embedded files changes what the document contains, so it should be a choice, not a hidden default.
 
-$$ \text{CMYK Raw Byte Memory} = \text{Width} \times \text{Height} \times 4 \text{ bytes} $$
+## What actually reduces size
 
-When a document generator converts an RGB image into CMYK during PDF creation:
-- Every pixel instantly requires **33% more raw byte data**.
-- High-resolution ICC Color Profiles (often adding 500 KB to 2 MB of profile data) are attached to every individual image object stream.
+In rough order of impact:
 
-```
-RGB Image (3 Channels) ──[Conversion to CMYK]──> CMYK Image (4 Channels) + ICC Profile (+33% Data Size!)
-```
+1. **Resample oversized images.** If a scan is 600 DPI and will be read on screen, 150 DPI is usually enough. This changes visible quality, so check the result.
+2. **Re-encode images with an appropriate codec.** Photographs belong in JPEG; diagrams belong in a lossless or palette-based encoding.
+3. **Remove what the document does not need.** Metadata and thumbnails are usually safe to drop. Embedded files are not, unless you know they are unwanted.
+4. **Rewrite the file once.** A clean save removes unreferenced objects left by incremental updates.
+5. **Split the document.** A 400-page catalogue is easier to send in chapters, and each part compresses better on its own.
 
-### B. Loss of Lossy Compression (FlateDecode Fallback)
-JPEG images use lossy Discrete Cosine Transform (DCT) compression natively wrapped in `DCTDecode` streams inside PDFs.
+What does not reliably work: saving the same file repeatedly through different tools that all claim to "optimise" it. Each pass may re-encode images again and lose detail without gaining much.
 
-However, when an unoptimized PDF converter processes a JPEG image (for example, applying a slight rotation or cropping mask):
-1. The engine decompresses the original JPEG back into raw uncompressed pixels.
-2. Instead of re-encoding the image with JPEG compression (`DCTDecode`), the engine compresses the raw pixels using lossless `FlateDecode` (zlib).
+## How HateMyPDF handles it
 
-Lossless `FlateDecode` is designed for text and vector data—it performs terribly on photographic pixel arrays. A $500 \text{ KB}$ JPEG photo re-encoded with `FlateDecode` can easily balloon to **$5 \text{ MB} - 8 \text{ MB}$ inside the PDF stream**!
+The [Compress PDF](/tools/compress-pdf) tool runs in the tab with `pdf-lib`. It offers three levels:
 
----
+- **Light** rewrites the document and removes common metadata. An already lean file may not shrink at all.
+- **Balanced** also flattens form fields, which helps some forms but makes fields non-interactive.
+- **Strong** renders each page to a canvas and rebuilds the PDF as images at your chosen DPI and JPEG quality. This is the only mode that can substantially shrink an image-heavy scan, and it removes selectable text.
 
-## 4. Factor 3: Incremental Update Logs & Orphaned Objects
+The result screen reports the real before and after size. If the output is larger, it says so. There is no promise of a fixed percentage.
 
-PDF is an incremental file format by design. This allows desktop applications to save changes quickly without rewriting multi-gigabyte documents from scratch.
+For the reverse direction, [PDF to Images](/tools/pdf-to-images) renders pages with the PDF.js engine, and [PDF Inspector](/tools/pdf-inspector) shows page counts, sizes and document details without uploading the file.
 
-### How Incremental Saves Work
-When you open a 2 MB PDF in an editor, delete 5 pages, and click "Save":
+## A practical workflow
 
-```
-[Original PDF Content: Pages 1, 2, 3, 4, 5] (2.0 MB)
-  │
-  └── [Incremental Update appended to end of file]
-      ├── Modified Catalog (pointing to Pages 1, 2 only)
-      ├── New xref Table
-      └── New Trailer (%%EOF)
-```
+- Keep the original file.
+- Choose the smallest change that solves the problem: metadata removal and a clean rewrite first, image resampling second, full rasterisation only if the document is a scan.
+- Open the result and check a zoomed section, a table and any link or form field.
+- If the file grew, stop and reconsider the mode rather than stacking more tools on top.
 
-Notice what happened: **The deleted pages (Pages 3, 4, and 5) and their high-res images were NOT removed from the disk file!** 
-
-The application simply appended a new cross-reference table to the end of the document that excludes references to those pages. The old, deleted objects remain embedded inside the file as **Orphaned Objects**. 
-
-If a document undergoes dozens of editing sessions, the file size continuously grows even as text and pages are deleted.
-
----
-
-## 5. Factor 4: Vector Transparency & DPI Rasterization Traps
-
-Modern graphic design software relies heavily on vector transparency masks, drop shadows, blend modes, and gradient meshes.
-
-### The Vector-to-Raster Fallback
-PDF viewers prior to PDF 1.4 (or legacy print drivers) cannot render vector transparency natively. When exporting a document containing complex overlapping vector layers to a legacy PDF format:
-
-```
-Vector Layers with Transparency (Drop Shadows, Gradients)
-  │
-  └── Legacy Flattening Engine
-      │
-      ├── Converted to High-DPI Bitmap (Rasterization)
-      └── Embedded as 600 DPI Uncompressed Image Stream!
-```
-
-Instead of keeping lightweight mathematical vector lines (a few kilobytes), the export engine converts the entire page area into a **huge, high-DPI raster image (20+ MB)**.
-
----
-
-## 6. How to Diagnose & Fix PDF File Inflation
-
-### Technical Diagnostic Checklist
-If a PDF file size inflates unexpectedly, check the following structural parameters:
-
-| Symptom | Root Cause | Fix Strategy |
-| :--- | :--- | :--- |
-| **Merged PDF is 10x larger** | Duplicate font subsetting & un-unified dictionaries | Rebuild unified font mapping tables |
-| **PDF exported from Word is huge** | Embedded full TrueType font files + ICC Profiles | Strip unreferenced glyphs & color profiles |
-| **Scanned PDF is bloated** | Uncompressed `FlateDecode` image streams | Re-encode images with `DCTDecode` (JPEG) at 150 DPI |
-| **Edited PDF won't shrink after deleting pages** | Incremental update log & orphaned objects | Perform full stream garbage collection & rebuild `xref` |
-| **PDF with drop shadows is giant** | Vector transparency rasterization trap | Export to PDF 1.7+ with native vector transparency |
-
----
-
-## 7. How HateMyPDF Compresses PDFs in the Browser
-
-Traditional online PDF compressors ask you to upload confidential legal documents, bank statements and tax forms to a third-party server. A local compressor avoids that upload step.
-
-At **HateMyPDF**, the PDF compressor runs inside the tab with `pdf-lib`:
-
-```
-[Your browser memory]
-  │
-  ├── 1. File is read with the browser file picker
-  ├── 2. Light / Balanced: metadata is cleared and the document is re-saved
-  ├── 3. Balanced also flattens form fields
-  ├── 4. Strong: each page is rendered to canvas and rebuilt as a JPEG
-  └── 5. A new PDF Blob is offered as a download
-```
-
-### What Each Mode Actually Does:
-1. **Light**: rewrites the document and removes title, author, subject and keyword metadata. It will not shrink an already lean file.
-2. **Balanced**: does the same and flattens form fields. Useful when a form's structure is adding overhead.
-3. **Strong**: rasterises every page at the chosen DPI and JPEG quality. This can shrink image-heavy scans, but it removes selectable text and can make a text-only PDF larger.
-4. **No magic deduplication**: the compressor does not merge font subsets across documents or promise a fixed percentage saving. If the result is larger, the result screen says so.
-
----
-
-## 8. Experience Private In-Browser PDF Processing
-
-Try the browser-side PDF tools:
-
-- [Compress PDF](/tools/compress-pdf) - Shrink PDF file size locally in your browser.
-- [Merge PDF](/tools/merge-pdf) - Combine PDFs with automatic font subset deduplication.
-- [Split PDF](/tools/split-pdf) - Extract pages instantly without cloud uploads.
-- [PDF to Images](/tools/pdf-to-images) - Convert PDF pages to high-resolution PNG/JPG.
-- [PDF to Word](/tools/pdf-to-word) - Transform PDF documents into editable Word format.
+Size is a trade-off, not a score. A file that renders correctly at 3 MB is usually a better outcome than a 900 KB file with unreadable small print.

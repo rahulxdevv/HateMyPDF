@@ -1,20 +1,37 @@
 ---
 import type { Tool } from '../lib/tools/types';
 import CategoryIcon from './CategoryIcon.astro';
+import { Star } from 'lucide-astro';
 
 interface Props {
   tool: Tool;
 }
+
 const { tool } = Astro.props;
 ---
 
-<a
-  href={'/tools/' + tool.slug}
-  class="group flex h-full flex-col rounded-xl border border-white/[0.07] bg-[#111214] p-4 no-underline transition-colors hover:border-white/[0.14] hover:bg-[#151619] focus-visible:border-[#22c55e] focus-visible:outline-none sm:p-5"
->
-  <div class="flex items-start justify-between gap-3">
-    <h3 class="text-[14px] font-semibold leading-snug text-white sm:text-[15px]">{tool.name}</h3>
-    <CategoryIcon id={tool.category} class="mt-0.5 h-4 w-4 shrink-0 text-neutral-500 transition-colors group-hover:text-[#22c55e]" />
+<div class="group relative h-full rounded-xl border border-white/[0.07] bg-[#111214] transition-colors hover:border-white/[0.14] hover:bg-[#151619]">
+  <a
+    href={'/tools/' + tool.slug}
+    class="absolute inset-0 z-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22c55e]"
+    aria-label={tool.name}
+  ></a>
+  <div class="pointer-events-none relative z-10 flex h-full flex-col p-4 pr-11 sm:p-5 sm:pr-12">
+    <div class="flex items-start gap-2.5">
+      <CategoryIcon id={tool.category} class="mt-0.5 h-4 w-4 shrink-0 text-neutral-500 transition-colors group-hover:text-[#22c55e]" />
+      <h3 class="text-[14px] font-semibold leading-snug text-white sm:text-[15px]">{tool.name}</h3>
+    </div>
+    <p class="mt-2 line-clamp-3 text-[11.5px] leading-5 text-neutral-400 sm:text-[12.5px]">{tool.desc}</p>
   </div>
-  <p class="mt-2 line-clamp-3 text-[11.5px] leading-5 text-neutral-400 sm:text-[12.5px]">{tool.desc}</p>
-</a>
+  <button
+    type="button"
+    class="absolute right-2.5 top-2.5 z-20 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-neutral-600 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22c55e] data-[active=true]:text-[#22c55e] sm:right-3.5 sm:top-3.5"
+    data-favorite={tool.slug}
+    data-favorite-name={tool.name}
+    aria-pressed="false"
+    aria-label={'Add ' + tool.name + ' to favorites'}
+    title="Add to favorites"
+  >
+    <Star class="h-3.5 w-3.5" stroke-width={1.8} />
+  </button>
+</div>

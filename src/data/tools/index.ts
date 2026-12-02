@@ -63,6 +63,9 @@ export const counts = tools.reduce<Record<string, number>>((acc, tool) => {
 
 export const totalTools = tools.length;
 
+/** Compact lookup table for the client-side favorites and recent panels. */
+export const toolIndex: { slug: string; name: string; desc: string }[] = tools.map((tool) => ({ slug: tool.slug, name: tool.name, desc: tool.desc }));
+
 export function relatedTools(slug: string, limit = 3): Tool[] {
   const current = getTool(slug);
   if (!current) return [];

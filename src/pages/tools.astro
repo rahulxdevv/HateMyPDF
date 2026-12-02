@@ -4,8 +4,8 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import ToolCard from '../components/ToolCard.astro';
 import CategoryIcon from '../components/CategoryIcon.astro';
-import { Search, LayoutGrid, X } from 'lucide-astro';
-import { tools, totalTools, counts } from '../data/tools/index';
+import { Search, LayoutGrid, X, Star, Clock } from 'lucide-astro';
+import { tools, totalTools, counts, toolIndex } from '../data/tools/index';
 import { categories, categoryMap } from '../data/categories';
 
 const siteUrl = Astro.site ? Astro.site.origin : 'https://pdf.rahulxdevv.com';
@@ -57,11 +57,11 @@ const schema = [
   <main class="min-h-screen bg-[#0E0F10] pb-24 pt-[104px] text-[#E5E5E5] md:pt-[120px]">
     <section class="px-5 md:px-8 lg:px-10">
       <div class="mx-auto w-full max-w-[1180px]">
-        <div class="max-w-2xl">
+        <div class="mx-auto max-w-2xl text-center">
           <h1 class="text-[36px] font-semibold leading-[1.04] tracking-[-0.045em] text-white sm:text-[48px] md:text-[56px]">
               Find the <span class="text-[#22c55e]">right tool.</span>
             </h1>
-            <p class="mt-4 max-w-xl text-[13px] leading-6 text-neutral-400 sm:text-[14px]">
+            <p class="mx-auto mt-4 max-w-xl text-[13px] leading-6 text-neutral-400 sm:text-[14px]">
               {totalTools} focused tools for documents, images, code, security, writing, numbers and media. Start with a favourite, search the catalog, or choose a category.
             </p>
         </div>
@@ -77,6 +77,16 @@ const schema = [
                 <LayoutGrid class="nav-icon h-3.5 w-3.5 shrink-0" stroke-width={1.8} />
                 <span class="flex-1">All tools</span>
                 <span class="text-[10px] text-neutral-600">{totalTools}</span>
+              </button>
+              <button type="button" data-mode="favorites" data-panel="favorites" data-name="Favorites" data-desc="Tools you have starred. Click a star on any tool card to add or remove it." class="catalog-nav group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[12.5px] text-neutral-400 transition-colors hover:bg-white/[0.035] hover:text-white" aria-pressed="false">
+                <Star class="nav-icon h-3.5 w-3.5 shrink-0" stroke-width={1.8} />
+                <span class="flex-1">Favorites</span>
+                <span class="text-[10px] text-neutral-600" data-favorites-count>0</span>
+              </button>
+              <button type="button" data-panel="recent" class="catalog-nav group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[12.5px] text-neutral-400 transition-colors hover:bg-white/[0.035] hover:text-white" aria-pressed="false">
+                <Clock class="nav-icon h-3.5 w-3.5 shrink-0" stroke-width={1.8} />
+                <span class="flex-1">Recent files</span>
+                <span class="text-[10px] text-neutral-600" data-recent-count>0</span>
               </button>
             </div>
 
@@ -101,6 +111,14 @@ const schema = [
                 <LayoutGrid class="h-3 w-3" stroke-width={1.8} />
                 All tools
               </button>
+              <button type="button" data-mode="favorites" data-panel="favorites" data-name="Favorites" data-desc="Tools you have starred." class="catalog-chip inline-flex shrink-0 items-center gap-1.5 rounded-md border border-white/[0.09] px-3 py-1.5 text-[11px] text-neutral-400" aria-pressed="false">
+                <Star class="h-3 w-3" stroke-width={1.8} />
+                Favorites
+              </button>
+              <button type="button" data-panel="recent" class="catalog-chip inline-flex shrink-0 items-center gap-1.5 rounded-md border border-white/[0.09] px-3 py-1.5 text-[11px] text-neutral-400" aria-pressed="false">
+                <Clock class="h-3 w-3" stroke-width={1.8} />
+                Recent files
+              </button>
               {categories.map((category) => (
                 <button type="button" data-mode={category.id} data-name={category.name} data-desc={category.desc} class="catalog-chip inline-flex shrink-0 items-center gap-1.5 rounded-md border border-white/[0.09] px-3 py-1.5 text-[11px] text-neutral-400" aria-pressed="false">
                   <CategoryIcon id={category.id} class="h-3 w-3" />
@@ -118,7 +136,7 @@ const schema = [
                 type="search"
                 autocomplete="off"
                 placeholder={`Search all ${totalTools} tools by name or task`}
-                class="h-11 w-full rounded-xl border border-white/[0.09] bg-[#111214] pl-10 pr-20 text-[12.5px] text-white placeholder:text-neutral-600 transition-colors focus:border-[#22c55e]/45 focus:outline-none"
+                class="tool-search-input h-11 w-full rounded-xl border border-white/[0.09] bg-[#111214] pl-10 pr-20 text-[12.5px] text-white placeholder:text-neutral-600 transition-colors focus:border-[#22c55e]/45 focus:outline-none"
               />
               <div class="absolute right-2.5 top-1/2 flex -translate-y-1/2 items-center gap-1.5">
                 <button type="button" data-clear-search class="hidden h-7 w-7 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-white/[0.05] hover:text-white" aria-label="Clear search">
@@ -129,17 +147,26 @@ const schema = [
             </div>
           </div>
 
-          <div class="flex flex-col gap-4 pt-5 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h2 data-context-title class="text-[24px] font-semibold tracking-[-0.035em] text-white">All {totalTools} tools</h2>
-              <p data-context-desc class="mt-2 max-w-2xl text-[12px] leading-5 text-neutral-500">Every tool in the catalog in one searchable grid. Search by name or task, or choose a category to narrow it down.</p>
-            </div>
-            <p class="shrink-0 pb-0.5 text-[11px] text-neutral-500"><span data-count>{totalTools}</span> <span data-count-label>tools</span></p>
+          <div class="pt-2 text-center">
+            <h2 data-context-title class="text-[24px] font-semibold tracking-[-0.035em] text-white">All {totalTools} tools</h2>
+            <p data-context-desc class="mx-auto mt-2 max-w-xl text-[12px] leading-5 text-neutral-500">Every tool in the catalog in one searchable grid. Search by name or task, or choose a category to narrow it down.</p>
+            <p class="mt-1.5 text-[11px] text-neutral-500"><span data-count>{totalTools}</span> <span data-count-label>tools</span></p>
           </div>
+
+          <section id="recent-files" data-recent-wrap class="mt-6 hidden scroll-mt-24 rounded-xl border border-white/[0.07] bg-[#111214]">
+            <div class="flex items-center justify-between gap-4 border-b border-white/[0.07] px-4 py-3">
+              <div>
+                <h3 class="text-[12.5px] font-semibold text-white">Recent files</h3>
+                <p class="mt-0.5 text-[10.5px] text-neutral-500">Saved locally in this browser. Download an output again without running the tool.</p>
+              </div>
+              <button type="button" data-clear-recent class="shrink-0 rounded-md px-2 py-1 text-[10.5px] font-medium text-neutral-500 transition-colors hover:bg-white/[0.05] hover:text-white">Clear all</button>
+            </div>
+            <div class="divide-y divide-white/[0.05]" data-recent-list></div>
+          </section>
 
           <div class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-grid aria-live="polite">
             {mixedTools.map((tool, index) => (
-              <div data-tool-card data-category={tool.category} data-search={(tool.name + ' ' + tool.desc + ' ' + tool.slug + ' ' + tool.category + ' ' + (tool.short || '') + ' ' + categoryMap[tool.category].name + ' ' + categoryMap[tool.category].tag).toLowerCase()} hidden={index >= initialCount}>
+              <div data-tool-card data-slug={tool.slug} data-category={tool.category} data-search={(tool.name + ' ' + tool.desc + ' ' + tool.slug + ' ' + tool.category + ' ' + (tool.short || '') + ' ' + categoryMap[tool.category].name + ' ' + categoryMap[tool.category].tag).toLowerCase()} hidden={index >= initialCount}>
                 <ToolCard tool={tool} />
               </div>
             ))}
@@ -147,8 +174,8 @@ const schema = [
 
           <div class="mt-5 hidden" data-empty>
             <div class="rounded-2xl border border-white/[0.08] bg-[#111214] px-6 py-12 text-center">
-              <p class="text-[13px] font-medium text-white">No tool matches that search.</p>
-              <p class="mt-1.5 text-[11.5px] text-neutral-500">Try a shorter phrase, or browse a category from the list.</p>
+              <p class="text-[13px] font-medium text-white" data-empty-title>No tool matches that search.</p>
+              <p class="mt-1.5 text-[11.5px] text-neutral-500" data-empty-desc>Try a shorter phrase, or browse a category from the list.</p>
             </div>
           </div>
 
@@ -175,7 +202,13 @@ const schema = [
     }
   </style>
 
+  <script type="application/json" id="tool-lookup" set:html={JSON.stringify(toolIndex).replace(/</g, '\\u003c')} />
+
   <script>
+    import { clearRecentOutputs, deleteRecentOutput, downloadBlob, formatBytes, formatWhen, initFavoriteButtons, listRecentOutputs, readFavorites, type RecentOutput } from '../scripts/library';
+
+    initFavoriteButtons();
+
     const input = document.getElementById('tool-search') as HTMLInputElement | null;
     const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-tool-card]'));
     const navButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-mode]'));
@@ -184,12 +217,20 @@ const schema = [
     const title = document.querySelector<HTMLElement>('[data-context-title]');
     const desc = document.querySelector<HTMLElement>('[data-context-desc]');
     const empty = document.querySelector<HTMLElement>('[data-empty]');
+    const emptyTitle = document.querySelector<HTMLElement>('[data-empty-title]');
+    const emptyDesc = document.querySelector<HTMLElement>('[data-empty-desc]');
     const sentinel = document.querySelector<HTMLElement>('[data-sentinel]');
     let hasMore = false;
     const clearButton = document.querySelector<HTMLButtonElement>('[data-clear-search]');
     const PAGE = 18;
     let mode = 'all';
     let limit = PAGE;
+    const favorites = new Set(readFavorites());
+    const recentWrap = document.querySelector<HTMLElement>('[data-recent-wrap]');
+    const recentList = document.querySelector<HTMLElement>('[data-recent-list]');
+    const recentCount = document.querySelector<HTMLElement>('[data-recent-count]');
+    const favoriteCount = document.querySelector<HTMLElement>('[data-favorites-count]');
+    let recentEntries: RecentOutput[] = [];
 
     function buttonFor(id: string) {
       return navButtons.find((button) => button.dataset.mode === id);
@@ -212,6 +253,8 @@ const schema = [
       let pool = cards;
       if (query) {
         pool = cards.filter((card) => (card.dataset.search || '').includes(query));
+      } else if (mode === 'favorites') {
+        pool = cards.filter((card) => favorites.has(card.dataset.slug || ''));
       } else if (mode !== 'all') {
         pool = cards.filter((card) => card.dataset.category === mode);
       }
@@ -221,6 +264,12 @@ const schema = [
       const shownSet = new Set(shown);
       for (const card of cards) card.hidden = !shownSet.has(card);
       empty?.classList.toggle('hidden', pool.length > 0);
+      if (emptyTitle) emptyTitle.textContent = mode === 'favorites' ? 'No favorites yet.' : 'No tool matches that search.';
+      if (emptyDesc) {
+        emptyDesc.textContent = mode === 'favorites'
+          ? 'Click the star on any tool card to keep it here.'
+          : 'Try a shorter phrase, or browse a category from the list.';
+      }
 
       updateContext(pool.length, query);
       navButtons.forEach((button) => {
@@ -240,6 +289,84 @@ const schema = [
       if (input && input.value) input.value = '';
       apply();
     }
+
+    function syncFavoriteCount() {
+      if (favoriteCount) favoriteCount.textContent = String(favorites.size);
+    }
+
+    function renderRecent(): void {
+      if (!recentList || !recentWrap) return;
+      recentList.replaceChildren();
+      if (recentCount) recentCount.textContent = String(recentEntries.length);
+      recentWrap.classList.toggle('hidden', recentEntries.length === 0);
+      for (const entry of recentEntries) {
+        const row = document.createElement('div');
+        row.className = 'flex flex-wrap items-center gap-3 px-4 py-3';
+        const info = document.createElement('div');
+        info.className = 'min-w-0 flex-1';
+        const heading = document.createElement('p');
+        heading.className = 'truncate text-[12px] font-medium text-white';
+        heading.textContent = entry.toolName;
+        const detail = document.createElement('p');
+        detail.className = 'mt-0.5 truncate text-[10.5px] text-neutral-500';
+        detail.textContent = entry.fileName + ' / ' + formatBytes(entry.size) + ' / ' + formatWhen(entry.createdAt);
+        info.append(heading, detail);
+
+        const download = document.createElement('button');
+        download.type = 'button';
+        download.className = 'inline-flex h-8 items-center rounded-md border border-white/[0.09] px-2.5 text-[10.5px] font-medium text-neutral-300 transition-colors hover:border-white/[0.16] hover:text-white';
+        download.textContent = 'Download';
+        download.addEventListener('click', () => downloadBlob(entry.blob, entry.fileName));
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'inline-flex h-8 w-8 items-center justify-center rounded-md text-neutral-600 transition-colors hover:bg-white/[0.05] hover:text-white';
+        remove.setAttribute('aria-label', 'Remove ' + entry.fileName + ' from recent files');
+        remove.textContent = 'Remove';
+        remove.classList.add('text-[10px]');
+        remove.addEventListener('click', async () => {
+          if (entry.id !== undefined) await deleteRecentOutput(entry.id);
+          recentEntries = recentEntries.filter((item) => item !== entry);
+          renderRecent();
+          if (mode === 'favorites' && !favorites.size) apply();
+        });
+
+        row.append(info, download, remove);
+        recentList.append(row);
+      }
+    }
+
+    async function loadRecent(): Promise<void> {
+      recentEntries = await listRecentOutputs(6);
+      renderRecent();
+    }
+
+    syncFavoriteCount();
+    void loadRecent();
+
+    document.querySelectorAll<HTMLElement>('[data-panel="recent"]').forEach((button) => {
+      button.addEventListener('click', () => {
+        if (recentEntries.length) document.getElementById('recent-files')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      });
+    });
+
+    document.querySelector<HTMLButtonElement>('[data-clear-recent]')?.addEventListener('click', async () => {
+      await clearRecentOutputs();
+      recentEntries = [];
+      renderRecent();
+    });
+
+    window.addEventListener('hatemypdf:favorites', (event) => {
+      const detail = (event as CustomEvent<{ slug: string; active: boolean }>).detail;
+      if (!detail) return;
+      if (detail.active) favorites.add(detail.slug);
+      else favorites.delete(detail.slug);
+      syncFavoriteCount();
+      if (mode === 'favorites') {
+        limit = PAGE;
+        apply();
+      }
+    });
 
     const initialQuery = new URLSearchParams(window.location.search).get('q');
     if (initialQuery && input) input.value = initialQuery;

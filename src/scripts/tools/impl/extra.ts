@@ -609,7 +609,396 @@ function pasteToFile(ctx: RunContext): RunResult {
   );
 }
 
+type DiffOp = { type: 'same' | 'add' | 'remove'; value: string };
+
+function escapeHtml(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function jsonQuery(ctx: RunContext): RunResult {
+  const raw = s(ctx.values.input).trim();
+  if (!raw) throw new Error('Paste a JSON document first.');
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch (error) {
+    throw new Error('Invalid JSON: ' + (error instanceof Error ? error.message : 'check the syntax.'));
+  }
+
+  const leaves: { path: string; value: unknown }[] = [];
+  const walk = (value: unknown, path: string): void => {
+    if (leaves.length > 2500) return;
+    if (value === null || typeof value !== 'object') {
+      leaves.push({ path: path || '$', value });
+      return;
+    }
+    if (Array.isArray(value)) {
+      if (!value.length) leaves.push({ path: path || '$', value: '[]' });
+      value.forEach((item, index) => walk(item, path + '[' + index + ']'));
+      return;
+    }
+    const entries = Object.entries(value as Record<string, unknown>);
+    if (!entries.length) leaves.push({ path: path || '$', value: '{}' });
+    for (const [key, item] of entries) {
+      const safeKey = /^[A-Za-z_$][\w$]*$/.test(key) ? key : '["' + key.replace(/"/g, '\\"') + '"]';
+      walk(item, path ? path + (safeKey.startsWith('[') ? '' : '.') + safeKey : safeKey);
+    }
+  };
+  walk(data, '');
+
+  let query = s(ctx.values.path).trim().replace(/^\$\.?/, '');
+  if (query.endsWith('.')) query = query.slice(0, -1);
+  const pattern = query ? query.replace(/\[\]/g, '[*]') : '';
+  let matches = leaves;
+  if (pattern) {
+    if (/[*]/.test(pattern)) {
+      let source = '';
+      for (let index = 0; index < pattern.length; index += 1) {
+        if (pattern.startsWith('[*]', index)) {
+          source += '\\[\\d+\\]';
+          index += 2;
+        } else if (pattern[index] === '*') {
+          source += '.*';
+        } else {
+          source += pattern[index].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }
+      }
+      const regex = new RegExp('^' + source + '$', 'i');
+      matches = leaves.filter((leaf) => regex.test(leaf.path));
+    } else {
+      matches = leaves.filter((leaf) => leaf.path === pattern || leaf.path.startsWith(pattern + '.') || leaf.path.startsWith(pattern + '['));
+    }
+    if (!matches.length) throw new Error('No values match "' + query + '". Leave the path empty to list every path.');
+  }
+
+  const shown = matches.slice(0, 500);
+  const format = s(ctx.values.format, 'table');
+  const text = (value: unknown): string => typeof value === 'string' ? value : JSON.stringify(value);
+  if (format === 'json') {
+    return {
+      kind: 'text',
+      text: JSON.stringify(shown.map((leaf) => ({ path: leaf.path, value: leaf.value })), null, 2),
+      label: 'Matching values',
+      meta: [
+        { label: 'Matches', value: String(matches.length) },
+        { label: 'Leaves', value: String(leaves.length) },
+        { label: 'Shown', value: String(shown.length) },
+      ],
+      note: matches.length > shown.length ? 'Only the first 500 matches are shown. Narrow the path to see the rest.' : 'Paths use dots for objects and brackets for array indexes.',
+      downloadName: 'json-paths.json',
+      mime: 'application/json',
+    };
+  }
+  if (format === 'csv') {
+    return {
+      kind: 'text',
+      text: ['path,value', ...shown.map((leaf) => JSON.stringify(leaf.path) + ',' + JSON.stringify(text(leaf.value)))].join('\n'),
+      label: 'Matching values',
+      meta: [
+        { label: 'Matches', value: String(matches.length) },
+        { label: 'Leaves', value: String(leaves.length) },
+      ],
+      downloadName: 'json-paths.csv',
+      mime: 'text/csv',
+    };
+  }
+  return {
+    kind: 'table',
+    columns: ['Path', 'Value', 'Type'],
+    rows: shown.map((leaf) => [leaf.path, text(leaf.value), leaf.value === null ? 'null' : Array.isArray(leaf.value) ? 'array' : typeof leaf.value]),
+    label: 'JSON paths',
+    meta: [
+      { label: 'Matches', value: String(matches.length) },
+      { label: 'Leaf values', value: String(leaves.length) },
+    ],
+    note: matches.length > shown.length ? 'The table stops at 500 matches. Use a narrower path for the rest.' : 'The filter accepts a dot path, [] for arrays and * as a wildcard.',
+    downloadName: 'json-paths.csv',
+    mime: 'text/csv',
+  };
+}
+
+function diffTokens(text: string, unit: string): string[] {
+  if (unit === 'line') return text.split(/\r?\n/);
+  if (unit === 'char') return Array.from(text);
+  return text.match(/\S+/g) || [];
+}
+
+function textDiff(ctx: RunContext): RunResult {
+  const left = s(ctx.values.left);
+  const right = s(ctx.values.right);
+  if (!left && !right) throw new Error('Paste text in both boxes to compare.');
+  const unit = s(ctx.values.unit, 'word');
+  const a = diffTokens(left, unit);
+  const b = diffTokens(right, unit);
+  if (a.length > 3000 || b.length > 3000) {
+    throw new Error('Each side is limited to 3,000 ' + (unit === 'char' ? 'characters' : unit + 's') + '. Compare a smaller section at a time.');
+  }
+
+  const rows = a.length + 1;
+  const cols = b.length + 1;
+  const table = new Uint32Array(rows * cols);
+  for (let i = a.length - 1; i >= 0; i -= 1) {
+    for (let j = b.length - 1; j >= 0; j -= 1) {
+      table[i * cols + j] = a[i] === b[j]
+        ? table[(i + 1) * cols + j + 1] + 1
+        : Math.max(table[(i + 1) * cols + j], table[i * cols + j + 1]);
+    }
+  }
+  const ops: DiffOp[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      ops.push({ type: 'same', value: a[i] });
+      i += 1;
+      j += 1;
+    } else if (table[(i + 1) * cols + j] >= table[i * cols + j + 1]) {
+      ops.push({ type: 'remove', value: a[i] });
+      i += 1;
+    } else {
+      ops.push({ type: 'add', value: b[j] });
+      j += 1;
+    }
+  }
+  while (i < a.length) ops.push({ type: 'remove', value: a[i++] });
+  while (j < b.length) ops.push({ type: 'add', value: b[j++] });
+
+  const added = ops.filter((op) => op.type === 'add').length;
+  const removed = ops.filter((op) => op.type === 'remove').length;
+  const unchanged = ops.filter((op) => op.type === 'same').length;
+  const changed = added + removed;
+  const separator = unit === 'line' ? '<br />' : unit === 'char' ? '' : ' ';
+  const body = ops.map((op) => {
+    const escaped = escapeHtml(op.value);
+    if (op.type === 'add') return '<span style="color:#22c55e;background:rgba(34,197,94,0.10);border-radius:2px;padding:0 1px">' + escaped + '</span>' + separator;
+    if (op.type === 'remove') return '<span style="color:#a3a3a3;background:rgba(255,255,255,0.05);text-decoration:line-through;border-radius:2px;padding:0 1px">' + escaped + '</span>' + separator;
+    return '<span>' + escaped + '</span>' + separator;
+  }).join('');
+  return {
+    kind: 'html',
+    html: '<div style="white-space:pre-wrap;line-height:1.9;font-size:13px;color:#d4d4d4">' + body + '</div>',
+    text: ops.map((op) => (op.type === 'add' ? '+ ' : op.type === 'remove' ? '- ' : '  ') + op.value).join('\n'),
+    label: changed ? 'Differences found' : 'No differences',
+    meta: [
+      { label: 'Added', value: String(added) },
+      { label: 'Removed', value: String(removed) },
+      { label: 'Unchanged', value: String(unchanged) },
+    ],
+    note: changed ? 'Green marks text that only appears on the right. Struck-through text only appears on the left.' : 'Both sides match at this level of comparison.',
+    downloadName: 'text-diff.txt',
+  };
+}
+
+function textSummarizer(ctx: RunContext): RunResult {
+  const text = s(ctx.values.input).trim();
+  if (!text) throw new Error('Paste a passage to condense.');
+  const sentences = text
+    .replace(/\s+/g, ' ')
+    .match(/[^.!?]+[.!?]+(?:["')\]]+)?|[^.!?]+$/g)
+    ?.map((sentence) => sentence.trim())
+    .filter((sentence) => sentence.split(/\s+/).length > 3) || [];
+  if (sentences.length < 3) throw new Error('Add at least three full sentences so the extractor has something to rank.');
+  const stop = new Set('a about above after again against all am an and any are as at be because been before being below between both but by can could did do does doing down during each few for from further had has have having he her here hers herself him himself his how i if in into is it its itself just me more most my myself no nor not now of off on once only or other our ours ourselves out over own same she should so some such than that the their theirs them themselves then there these they this those through to too under until up very was we were what when where which while who whom why will with would you your yours yourself yourselves'.split(' '));
+  const frequencies = new Map<string, number>();
+  for (const word of text.toLowerCase().match(/[\p{L}\p{N}']+/gu) || []) {
+    if (word.length < 4 || stop.has(word)) continue;
+    frequencies.set(word, (frequencies.get(word) || 0) + 1);
+  }
+  if (!frequencies.size) throw new Error('That passage has too little distinct vocabulary to rank.');
+  const max = Math.max(...frequencies.values());
+  const scored = sentences.map((sentence, index) => {
+    const words = sentence.toLowerCase().match(/[\p{L}\p{N}']+/gu) || [];
+    const score = words.reduce((total, word) => total + (frequencies.get(word) || 0) / max, 0) / Math.sqrt(Math.max(4, words.length));
+    return { sentence, index, score };
+  });
+  const ratio = Math.min(80, Math.max(10, n(ctx.values.ratio, 25)));
+  const keep = Math.max(1, Math.round(sentences.length * ratio / 100));
+  const picked = [...scored].sort((a, b) => b.score - a.score).slice(0, keep);
+  if (b(ctx.values.order, true)) picked.sort((a, b) => a.index - b.index);
+  return textResult(
+    picked.map((item) => item.sentence).join('\n\n'),
+    'Key sentences',
+    [
+      { label: 'Selected', value: keep + ' of ' + sentences.length },
+      { label: 'Reduction', value: Math.round((1 - keep / sentences.length) * 100) + '%' },
+      { label: 'Words kept', value: String(picked.reduce((total, item) => total + item.sentence.split(/\s+/).length, 0)) },
+    ],
+    'This is an extractive summary: it selects existing sentences rather than rewriting them. Read the result before you rely on it.',
+    'key-sentences.txt',
+  );
+}
+
+function readingLevel(ctx: RunContext): RunResult {
+  const text = s(ctx.values.text).trim();
+  if (!text) throw new Error('Paste a draft first.');
+  const words = text.match(/[\p{L}\p{N}']+/gu) || [];
+  if (words.length < 10) throw new Error('Add at least ten words so the scores mean something.');
+  const sentenceParts = text.split(/[.!?]+(?:\s+|$)/).map((part) => part.trim()).filter(Boolean);
+  const sentences = Math.max(1, sentenceParts.length);
+  const syllables = words.reduce((total, word) => total + countSyllables(word), 0);
+  const complex = words.filter((word) => countSyllables(word) >= 3).length;
+  const wps = words.length / sentences;
+  const spw = syllables / words.length;
+  const ease = 206.835 - 1.015 * wps - 84.6 * spw;
+  const grade = 0.39 * wps + 11.8 * spw - 15.59;
+  const fog = 0.4 * (wps + 100 * complex / words.length);
+  const smog = 1.043 * Math.sqrt(complex * 30 / sentences) + 3.1291;
+  const score = Math.max(0, Math.min(100, ease));
+  const level = score >= 80 ? 'Very easy' : score >= 70 ? 'Easy' : score >= 60 ? 'Plain English' : score >= 50 ? 'Fairly difficult' : score >= 30 ? 'Difficult' : 'Very difficult';
+  return textResult(
+    [
+      'Reading ease: ' + trimNumber(ease, 1) + ' / 100 (' + level + ')',
+      'Flesch-Kincaid grade: ' + trimNumber(grade, 1),
+      'Gunning Fog: ' + trimNumber(fog, 1),
+      'SMOG: ' + trimNumber(smog, 1),
+      'Words: ' + words.length,
+      'Sentences: ' + sentences,
+      'Words per sentence: ' + trimNumber(wps, 1),
+      'Syllables per word: ' + trimNumber(spw, 2),
+      'Complex words (3+ syllables): ' + complex,
+    ].join('\n'),
+    'Reading level',
+    [
+      { label: 'Reading ease', value: trimNumber(ease, 1) },
+      { label: 'Grade', value: trimNumber(grade, 1) },
+      { label: 'Fog', value: trimNumber(fog, 1) },
+      { label: 'Words', value: String(words.length) },
+    ],
+    'Scores are estimates for English prose. Names, code and lists will push the grade higher than the text really reads.',
+    'reading-level.txt',
+  );
+}
+
+function bracketBalancer(ctx: RunContext): RunResult {
+  const text = s(ctx.values.text);
+  if (!text.trim()) throw new Error('Paste code or text to check.');
+  const checkQuotes = b(ctx.values.quotes);
+  const pairs: Record<string, string> = { ')': '(', ']': '[', '}': '{' };
+  const stack: { char: string; line: number; column: number }[] = [];
+  let line = 1;
+  let column = 0;
+  let quote = '';
+  let escaped = false;
+  let depth = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+    if (char === '\n') {
+      line += 1;
+      column = 0;
+      if (quote && quote !== '`') quote = '';
+      continue;
+    }
+    column += 1;
+    if (checkQuotes) {
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (char === '\\') {
+        escaped = true;
+        continue;
+      }
+      if (quote) {
+        if (char === quote) quote = '';
+        continue;
+      }
+      if (char === '"' || char === "'" || char === '`') {
+        quote = char;
+        continue;
+      }
+    }
+    if (char === '(' || char === '[' || char === '{') {
+      stack.push({ char, line, column });
+      depth = Math.max(depth, stack.length);
+      continue;
+    }
+    if (char === ')' || char === ']' || char === '}') {
+      const open = stack.pop();
+      if (!open) throw new Error('Line ' + line + ', column ' + column + ': ' + char + ' closes a block that was never opened.');
+      if (open.char !== pairs[char]) {
+        throw new Error('Line ' + line + ', column ' + column + ': ' + char + ' does not match ' + open.char + ' opened on line ' + open.line + ', column ' + open.column + '.');
+      }
+    }
+  }
+  if (quote) throw new Error('A ' + quote + ' quote opened near line ' + line + ' is never closed.');
+  if (stack.length) {
+    const open = stack[stack.length - 1];
+    throw new Error('Line ' + open.line + ', column ' + open.column + ': ' + open.char + ' is never closed.');
+  }
+  return textResult(
+    'All brackets and braces close in the right order.\nMaximum nesting depth: ' + depth + '\nQuotes checked: ' + (checkQuotes ? 'yes' : 'no') + '\nCharacters scanned: ' + text.length,
+    'Balanced',
+    [
+      { label: 'Maximum depth', value: String(depth) },
+      { label: 'Characters', value: String(text.length) },
+      { label: 'Quotes', value: checkQuotes ? 'Checked' : 'Skipped' },
+    ],
+    'This checks bracket order only. It does not parse the language or prove that the code is valid.',
+    'bracket-check.txt',
+  );
+}
+
+function markdownTable(ctx: RunContext): RunResult {
+  const raw = s(ctx.values.input);
+  if (!raw.trim()) throw new Error('Paste some rows first.');
+  const lines = raw.split(/\r?\n/).filter((line) => line.trim() !== '');
+  const separator = raw.includes('\t') ? '\t' : raw.includes('|') ? '|' : ',';
+  const parseLine = (line: string): string[] => {
+    if (separator !== '|') {
+      const cells: string[] = [];
+      let field = '';
+      let quoted = false;
+      for (let index = 0; index < line.length; index += 1) {
+        const char = line[index];
+        if (quoted && char === '"' && line[index + 1] === '"') {
+          field += '"';
+          index += 1;
+        } else if (char === '"') quoted = !quoted;
+        else if (!quoted && char === separator) {
+          cells.push(field);
+          field = '';
+        } else field += char;
+      }
+      cells.push(field);
+      return cells.map((cell) => cell.trim());
+    }
+    return line.replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim());
+  };
+  const rows = lines.map(parseLine);
+  const width = Math.max(...rows.map((row) => row.length));
+  const padded = rows.map((row) => [...row, ...Array(Math.max(0, width - row.length)).fill('')]);
+  const hasHeader = b(ctx.values.header, true);
+  const align = s(ctx.values.align, 'left');
+  const marker = align === 'center' ? ':---:' : align === 'right' ? '---:' : ':---';
+  const header = hasHeader ? padded[0] : Array.from({ length: width }, (_, index) => 'Column ' + (index + 1));
+  const body = hasHeader ? padded.slice(1) : padded;
+  const clean = (value: string): string => value.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+  const output = [
+    '| ' + header.map((cell) => clean(cell)).join(' | ') + ' |',
+    '| ' + header.map(() => marker).join(' | ') + ' |',
+    ...body.map((row) => '| ' + row.map((cell) => clean(cell)).join(' | ') + ' |'),
+  ].join('\n');
+  return textResult(
+    output,
+    'Markdown table',
+    [
+      { label: 'Rows', value: String(body.length) },
+      { label: 'Columns', value: String(width) },
+      { label: 'Alignment', value: align },
+    ],
+    'Paste the result into any Markdown document. Pipe characters inside cells are escaped.',
+    'table.md',
+    'text/markdown',
+  );
+}
+
 export const extraRunners: Record<string, (ctx: RunContext) => Promise<RunResult>> = {
+  'json-query': async (ctx) => jsonQuery(ctx),
+  'text-diff': async (ctx) => textDiff(ctx),
+  'text-summarizer': async (ctx) => textSummarizer(ctx),
+  'reading-level': async (ctx) => readingLevel(ctx),
+  'bracket-balancer': async (ctx) => bracketBalancer(ctx),
+  'markdown-table-generator': async (ctx) => markdownTable(ctx),
   'standard-deviation': async (ctx) => standardDeviation(ctx),
   'scientific-notation': async (ctx) => scientificNotation(ctx),
   'fraction-to-decimal': async (ctx) => fractionToDecimal(ctx),

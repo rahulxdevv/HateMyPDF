@@ -1,0 +1,609 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import { Upload, Download, Copy, Table2, Star } from 'lucide-astro';
+
+const siteUrl = Astro.site ? Astro.site.origin : 'https://pdf.rahulxdevv.com';
+const canonicalUrl = siteUrl + '/tools/csv-studio';
+const title = 'CSV Studio - Open, Clean and Convert CSV in Your Browser | HateMyPDF';
+const description = 'Inspect, filter, sort, clean and convert CSV files locally. Export CSV, TSV, JSON or Markdown with no upload, account or spreadsheet required.';
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'CSV Studio - HateMyPDF',
+  url: canonicalUrl,
+  description,
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Any browser',
+  isAccessibleForFree: true,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
+---
+
+<Layout title={title} description={description} canonicalUrl={canonicalUrl} jsonLd={schema}>
+  <Header />
+  <main class="min-h-screen bg-[#0E0F10] px-5 pb-24 pt-[104px] text-[#E5E5E5] md:px-8 md:pt-[120px] lg:px-10">
+    <div class="mx-auto w-full max-w-[1180px]">
+      <nav aria-label="Breadcrumb" class="mb-8 flex flex-wrap items-center justify-center gap-2.5 text-[11px] text-neutral-500">
+        <a href="/" class="no-underline transition-colors hover:text-white">Home</a>
+        <span class="text-neutral-800" aria-hidden="true">/</span>
+        <a href="/text" class="no-underline transition-colors hover:text-white">Text & Data</a>
+        <span class="text-neutral-800" aria-hidden="true">/</span>
+        <span class="text-neutral-300">CSV Studio</span>
+      </nav>
+
+      <div class="mx-auto max-w-2xl text-center">
+        <div class="flex flex-col items-center gap-2 sm:flex-row sm:items-start sm:justify-center">
+          <h1 class="text-[34px] font-semibold leading-[1.04] tracking-[-0.045em] text-white sm:text-[42px]">CSV Studio</h1>
+          <button
+            type="button"
+            class="mt-1.5 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.08] px-2.5 text-[10.5px] font-medium text-neutral-500 transition-colors hover:border-white/[0.16] hover:text-white"
+            data-favorite="csv-studio"
+            data-favorite-name="CSV Studio"
+            aria-pressed="false"
+            aria-label="Add CSV Studio to favorites"
+            title="Add to favorites"
+          >
+            <Star class="h-3.5 w-3.5" stroke-width={1.8} />
+            <span data-favorite-label>Favorite</span>
+          </button>
+        </div>
+        <p class="mx-auto mt-3 max-w-2xl text-[13px] leading-6 text-neutral-400 sm:text-[14px]">
+          Open a CSV, find the rows that matter, fix the gaps and export a clean copy. Everything stays in this tab.
+        </p>
+      </div>
+
+      <div id="csv-studio" class="mt-10">
+        <section data-empty class="mx-auto max-w-3xl">
+          <label
+            for="csv-file"
+            data-drop
+            class="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-white/[0.12] bg-[#111214] px-6 py-14 text-center transition-colors hover:border-[#22c55e]/45"
+          >
+            <span class="text-[#22c55e]"><Upload class="h-6 w-6" stroke-width={1.75} /></span>
+            <span class="mt-3 text-[13px] font-medium text-white">Drop a CSV here or <span class="text-[#22c55e]">browse</span></span>
+            <span class="mt-1.5 text-[11px] text-neutral-500">Comma, tab, semicolon and pipe separated files are detected automatically.</span>
+          </label>
+          <input id="csv-file" type="file" class="sr-only" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" />
+
+          <details class="mx-auto mt-4 max-w-xl rounded-xl border border-white/[0.07] bg-[#111214]">
+            <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-[11.5px] font-medium text-neutral-300 [&::-webkit-details-marker]:hidden">
+              <span>Paste CSV text instead</span>
+              <span class="text-[10px] text-neutral-600">Optional</span>
+            </summary>
+            <div class="border-t border-white/[0.07] p-4">
+              <label for="csv-paste" class="sr-only">CSV text</label>
+              <textarea id="csv-paste" rows="5" class="w-full rounded-lg border border-white/[0.10] bg-[#0E0F10] px-3 py-2.5 font-mono text-[11px] leading-5 text-white placeholder:text-neutral-600 focus:border-[#22c55e] focus:outline-none" placeholder="name,role,city&#10;Ada,Engineer,London"></textarea>
+              <button type="button" data-load-paste class="mt-3 inline-flex h-9 items-center rounded-lg border border-white/[0.10] px-3 text-[11px] font-medium text-neutral-300 transition-colors hover:border-white/[0.18] hover:text-white">Load text</button>
+            </div>
+          </details>
+
+          <p data-error class="mt-4 hidden text-center text-[11.5px] text-[#22c55e]" role="alert"></p>
+        </section>
+
+        <section data-workspace class="hidden">
+          <div class="grid grid-cols-2 gap-2 rounded-xl border border-white/[0.07] bg-[#111214] p-3 sm:grid-cols-4">
+            <div class="px-2 py-1.5">
+              <p class="text-[10px] font-medium text-neutral-500">Rows</p>
+              <p class="mt-0.5 text-[15px] font-medium text-white" data-stat-rows>0</p>
+            </div>
+            <div class="px-2 py-1.5">
+              <p class="text-[10px] font-medium text-neutral-500">Columns</p>
+              <p class="mt-0.5 text-[15px] font-medium text-white" data-stat-columns>0</p>
+            </div>
+            <div class="px-2 py-1.5">
+              <p class="text-[10px] font-medium text-neutral-500">Empty cells</p>
+              <p class="mt-0.5 text-[15px] font-medium text-white" data-stat-empty>0</p>
+            </div>
+            <div class="px-2 py-1.5">
+              <p class="text-[10px] font-medium text-neutral-500">Duplicate rows</p>
+              <p class="mt-0.5 text-[15px] font-medium text-white" data-stat-dupes>0</p>
+            </div>
+          </div>
+
+          <div class="mt-5 grid items-start gap-5 lg:grid-cols-[250px_minmax(0,1fr)]">
+            <aside class="order-2 space-y-3 lg:order-1">
+              <section class="rounded-xl border border-white/[0.07] bg-[#111214] p-4">
+                <h2 class="text-[11.5px] font-semibold text-white">Clean up</h2>
+                <div class="mt-3 space-y-1.5">
+                  <button type="button" data-clean="trim" class="flex w-full items-center justify-between rounded-lg border border-white/[0.08] px-2.5 py-2 text-left text-[11px] text-neutral-300 transition-colors hover:border-white/[0.15] hover:text-white">
+                    <span>Trim spaces</span><span class="text-[9.5px] text-neutral-600">All cells</span>
+                  </button>
+                  <button type="button" data-clean="empty" class="flex w-full items-center justify-between rounded-lg border border-white/[0.08] px-2.5 py-2 text-left text-[11px] text-neutral-300 transition-colors hover:border-white/[0.15] hover:text-white">
+                    <span>Remove empty rows</span>
+                  </button>
+                  <button type="button" data-clean="dupes" class="flex w-full items-center justify-between rounded-lg border border-white/[0.08] px-2.5 py-2 text-left text-[11px] text-neutral-300 transition-colors hover:border-white/[0.15] hover:text-white">
+                    <span>Remove duplicate rows</span>
+                  </button>
+                </div>
+              </section>
+
+              <section class="rounded-xl border border-white/[0.07] bg-[#111214] p-4">
+                <h2 class="text-[11.5px] font-semibold text-white">Input</h2>
+                <label for="csv-delimiter" class="mt-3 block text-[10.5px] font-medium text-neutral-500">Delimiter</label>
+                <select id="csv-delimiter" class="mt-1 h-9 w-full rounded-lg border border-white/[0.10] bg-[#0E0F10] px-2.5 text-[11.5px] text-white focus:border-[#22c55e] focus:outline-none">
+                  <option value="auto">Detect automatically</option>
+                  <option value=",">Comma</option>
+                  <option value="tab">Tab</option>
+                  <option value=";">Semicolon</option>
+                  <option value="|">Pipe</option>
+                </select>
+                <label class="mt-3 flex items-center gap-2 text-[11px] text-neutral-300">
+                  <input type="checkbox" data-has-header checked class="h-3.5 w-3.5 rounded border-white/[0.15] bg-[#0E0F10] accent-[#22c55e]" />
+                  First row is a header
+                </label>
+                <button type="button" data-reset class="mt-3 text-[10.5px] font-medium text-neutral-500 transition-colors hover:text-white">Choose another file</button>
+              </section>
+
+              <section class="rounded-xl border border-white/[0.07] bg-[#111214] p-4">
+                <h2 class="text-[11.5px] font-semibold text-white">Export</h2>
+                <label for="csv-format" class="mt-3 block text-[10.5px] font-medium text-neutral-500">Format</label>
+                <select id="csv-format" class="mt-1 h-9 w-full rounded-lg border border-white/[0.10] bg-[#0E0F10] px-2.5 text-[11.5px] text-white focus:border-[#22c55e] focus:outline-none">
+                  <option value="csv">CSV</option>
+                  <option value="tsv">TSV</option>
+                  <option value="json">JSON</option>
+                  <option value="markdown">Markdown table</option>
+                </select>
+                <label for="csv-name" class="mt-3 block text-[10.5px] font-medium text-neutral-500">File name</label>
+                <input id="csv-name" type="text" value="csv-studio" class="mt-1 h-9 w-full rounded-lg border border-white/[0.10] bg-[#0E0F10] px-2.5 text-[11.5px] text-white focus:border-[#22c55e] focus:outline-none" />
+                <button type="button" data-download class="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#22c55e] text-[11.5px] font-semibold text-[#06130a] transition-colors hover:bg-[#4ade80]">
+                  <Download class="h-3.5 w-3.5" stroke-width={1.9} />
+                  Download
+                </button>
+                <button type="button" data-copy class="mt-2 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-white/[0.10] text-[11px] font-medium text-neutral-300 transition-colors hover:border-white/[0.18] hover:text-white">
+                  <Copy class="h-3.5 w-3.5" stroke-width={1.8} />
+                  Copy to clipboard
+                </button>
+                <p data-copied class="mt-2 hidden text-center text-[10px] text-[#22c55e]">Copied.</p>
+              </section>
+            </aside>
+
+            <section class="order-1 min-w-0 lg:order-2">
+              <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div class="relative min-w-0 flex-1">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-500" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                  <label for="csv-filter" class="sr-only">Filter rows</label>
+                  <input id="csv-filter" type="search" placeholder="Filter rows..." class="h-9 w-full rounded-lg border border-white/[0.09] bg-[#111214] pl-9 pr-3 text-[11.5px] text-white placeholder:text-neutral-600 focus:border-[#22c55e]/45 focus:outline-none" />
+                </div>
+                <details class="relative shrink-0">
+                  <summary class="flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-lg border border-white/[0.09] px-3 text-[10.5px] font-medium text-neutral-300 transition-colors hover:border-white/[0.16] hover:text-white [&::-webkit-details-marker]:hidden">
+                    <Table2 class="h-3.5 w-3.5" stroke-width={1.8} />
+                    Columns
+                  </summary>
+                  <div data-columns class="absolute right-0 z-20 mt-1 max-h-72 w-56 overflow-auto rounded-lg border border-white/[0.10] bg-[#151619] p-2 shadow-none"></div>
+                </details>
+                <span data-status class="shrink-0 text-[10px] text-neutral-600"></span>
+              </div>
+
+              <div class="mt-3 overflow-hidden rounded-xl border border-white/[0.07] bg-[#111214]">
+                <div class="max-h-[420px] overflow-auto lg:max-h-[560px]" data-table-wrap>
+                  <table class="min-w-full border-collapse text-left text-[11px]">
+                    <thead class="sticky top-0 z-10 bg-[#151619]" data-head></thead>
+                    <tbody data-body></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-neutral-600">
+                <span data-showing></span>
+                <span>Exports use the filtered, sorted view and selected columns.</span>
+              </div>
+            </section>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <Footer />
+
+  <script>
+    import { downloadBlob, saveRecentOutput } from '../../scripts/library';
+
+    type Row = string[];
+
+    const fileInput = document.getElementById('csv-file') as HTMLInputElement;
+    const drop = document.querySelector<HTMLElement>('[data-drop]');
+    const empty = document.querySelector<HTMLElement>('[data-empty]');
+    const workspace = document.querySelector<HTMLElement>('[data-workspace]');
+    const error = document.querySelector<HTMLElement>('[data-error]');
+    const delimiterSelect = document.getElementById('csv-delimiter') as HTMLSelectElement;
+    const headerToggle = document.querySelector<HTMLInputElement>('[data-has-header]');
+    const filterInput = document.getElementById('csv-filter') as HTMLInputElement;
+    const formatSelect = document.getElementById('csv-format') as HTMLSelectElement;
+    const nameInput = document.getElementById('csv-name') as HTMLInputElement;
+    const head = document.querySelector<HTMLElement>('[data-head]');
+    const body = document.querySelector<HTMLElement>('[data-body]');
+    const columnsHost = document.querySelector<HTMLElement>('[data-columns]');
+    const showing = document.querySelector<HTMLElement>('[data-showing]');
+    const status = document.querySelector<HTMLElement>('[data-status]');
+    const copied = document.querySelector<HTMLElement>('[data-copied]');
+
+    let source = '';
+    let rows: Row[] = [];
+    let delimiter = ',';
+    let hasHeader = true;
+    let selected = new Set<number>();
+    let sortIndex = -1;
+    let sortDirection = 1;
+    let query = '';
+    let busy = false;
+
+    function setError(message: string) {
+      if (!error) return;
+      error.textContent = message;
+      error.classList.toggle('hidden', !message);
+    }
+
+    function detect(text: string): string {
+      const candidates = [',', '\t', ';', '|'];
+      const sample = text.split(/\r?\n/).filter((line) => line.trim()).slice(0, 8).join('\n');
+      let best = ',';
+      let bestCount = -1;
+      for (const candidate of candidates) {
+        let count = 0;
+        let quoted = false;
+        for (let index = 0; index < sample.length; index += 1) {
+          const char = sample[index];
+          if (char === '"') quoted = !quoted;
+          else if (!quoted && char === candidate) count += 1;
+        }
+        if (count > bestCount) {
+          best = candidate;
+          bestCount = count;
+        }
+      }
+      return bestCount > 0 ? best : ',';
+    }
+
+    function parse(text: string, separator: string): Row[] {
+      const out: Row[] = [];
+      let row: Row = [];
+      let field = '';
+      let quoted = false;
+      const input = text.replace(/^\uFEFF/, '');
+      for (let index = 0; index < input.length; index += 1) {
+        const char = input[index];
+        if (quoted) {
+          if (char === '"') {
+            if (input[index + 1] === '"') {
+              field += '"';
+              index += 1;
+            } else quoted = false;
+          } else field += char;
+          continue;
+        }
+        if (char === '"' && field.length === 0) quoted = true;
+        else if (char === separator) {
+          row.push(field);
+          field = '';
+        } else if (char === '\n') {
+          row.push(field);
+          out.push(row);
+          row = [];
+          field = '';
+        } else if (char !== '\r') field += char;
+      }
+      row.push(field);
+      out.push(row);
+      while (out.length && out[out.length - 1].every((cell) => cell === '')) out.pop();
+      const width = out.reduce((max, current) => Math.max(max, current.length), 0);
+      return out.map((current) => Array.from({ length: width }, (_, index) => current[index] ?? ''));
+    }
+
+    function columns(): string[] {
+      if (!rows.length) return [];
+      if (hasHeader) return rows[0];
+      return rows[0].map((_, index) => 'Column ' + (index + 1));
+    }
+
+    function dataRows(): Row[] {
+      return hasHeader ? rows.slice(1) : rows;
+    }
+
+    function visibleRows(): Row[] {
+      let list = dataRows();
+      if (query) {
+        const needle = query.toLowerCase();
+        list = list.filter((row) => row.some((cell) => cell.toLowerCase().includes(needle)));
+      }
+      if (sortIndex >= 0) {
+        list = [...list].sort((a, b) => {
+          const left = a[sortIndex] ?? '';
+          const right = b[sortIndex] ?? '';
+          const leftNumber = Number(left.replace(/[,%$]/g, ''));
+          const rightNumber = Number(right.replace(/[,%$]/g, ''));
+          const bothNumbers = left.trim() !== '' && right.trim() !== '' && Number.isFinite(leftNumber) && Number.isFinite(rightNumber);
+          return (bothNumbers ? leftNumber - rightNumber : left.localeCompare(right, undefined, { numeric: true })) * sortDirection;
+        });
+      }
+      return list;
+    }
+
+    function renderColumns(): void {
+      if (!columnsHost) return;
+      columnsHost.replaceChildren();
+      columns().forEach((name, index) => {
+        const label = document.createElement('label');
+        label.className = 'flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[11px] text-neutral-300 hover:bg-white/[0.05]';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = selected.has(index);
+        checkbox.className = 'h-3.5 w-3.5 accent-[#22c55e]';
+        checkbox.addEventListener('change', () => {
+          if (checkbox.checked) selected.add(index);
+          else if (selected.size > 1) selected.delete(index);
+          else checkbox.checked = true;
+          render();
+        });
+        const text = document.createElement('span');
+        text.className = 'min-w-0 flex-1 truncate';
+        text.textContent = name || 'Column ' + (index + 1);
+        label.append(checkbox, text);
+        columnsHost.append(label);
+      });
+    }
+
+    function render(): void {
+      if (!head || !body) return;
+      const cols = columns();
+      const list = visibleRows();
+      head.replaceChildren();
+      body.replaceChildren();
+      const headerRow = document.createElement('tr');
+      const rowIndex = document.createElement('th');
+      rowIndex.className = 'w-10 border-b border-white/[0.08] px-3 py-2 text-[9.5px] font-medium text-neutral-600';
+      rowIndex.textContent = '#';
+      headerRow.append(rowIndex);
+      cols.forEach((name, index) => {
+        if (!selected.has(index)) return;
+        const cell = document.createElement('th');
+        cell.className = 'whitespace-nowrap border-b border-white/[0.08] px-3 py-2 font-medium text-neutral-400';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'inline-flex items-center gap-1 text-left transition-colors hover:text-white';
+        button.textContent = name || 'Column ' + (index + 1);
+        if (sortIndex === index) button.textContent += sortDirection === 1 ? ' asc' : ' desc';
+        button.addEventListener('click', () => {
+          if (sortIndex === index) sortDirection *= -1;
+          else {
+            sortIndex = index;
+            sortDirection = 1;
+          }
+          render();
+        });
+        cell.append(button);
+        headerRow.append(cell);
+      });
+      head.append(headerRow);
+
+      const limit = Math.min(list.length, 500);
+      for (let index = 0; index < limit; index += 1) {
+        const row = list[index];
+        const tr = document.createElement('tr');
+        tr.className = 'even:bg-white/[0.012]';
+        const number = document.createElement('td');
+        number.className = 'border-b border-white/[0.04] px-3 py-2 font-mono text-[9.5px] text-neutral-600';
+        number.textContent = String(index + 1);
+        tr.append(number);
+        cols.forEach((_, columnIndex) => {
+          if (!selected.has(columnIndex)) return;
+          const td = document.createElement('td');
+          td.className = 'max-w-[320px] truncate border-b border-white/[0.04] px-3 py-2 text-neutral-300';
+          td.textContent = row[columnIndex] ?? '';
+          td.title = row[columnIndex] ?? '';
+          tr.append(td);
+        });
+        body.append(tr);
+      }
+
+      const emptyCells = dataRows().reduce((total, row) => total + row.filter((cell) => cell.trim() === '').length, 0);
+      const seen = new Set<string>();
+      let dupes = 0;
+      for (const row of dataRows()) {
+        const key = row.join('\u0001');
+        if (seen.has(key)) dupes += 1;
+        else seen.add(key);
+      }
+      const set = (selector: string, value: string) => {
+        const node = document.querySelector<HTMLElement>(selector);
+        if (node) node.textContent = value;
+      };
+      set('[data-stat-rows]', String(dataRows().length));
+      set('[data-stat-columns]', String(selected.size));
+      set('[data-stat-empty]', String(emptyCells));
+      set('[data-stat-dupes]', String(dupes));
+      if (showing) {
+        showing.textContent = list.length > 500
+          ? 'Showing the first 500 of ' + list.length.toLocaleString() + ' rows.'
+          : list.length.toLocaleString() + (list.length === 1 ? ' row' : ' rows') + ' in view.';
+      }
+      if (status) status.textContent = (delimiter === '\t' ? 'Tab separated' : 'Delimited data') + (query ? ' / filtered' : '');
+      renderColumns();
+    }
+
+    function load(text: string, name = 'csv-studio'): void {
+      setError('');
+      source = text;
+      if (!source.trim()) {
+        setError('That file is empty.');
+        return;
+      }
+      delimiter = delimiterSelect.value === 'auto' ? detect(source) : delimiterSelect.value === 'tab' ? '\t' : delimiterSelect.value;
+      rows = parse(source, delimiter);
+      if (!rows.length) {
+        setError('That file does not contain readable rows.');
+        return;
+      }
+      const cleanName = name.replace(/\.[^.]+$/, '').replace(/[^a-z0-9-_]+/gi, '-').replace(/^-+|-+$/g, '') || 'csv-studio';
+      if (nameInput) nameInput.value = cleanName;
+      if (headerToggle) hasHeader = headerToggle.checked;
+      selected = new Set(columns().map((_, index) => index));
+      sortIndex = -1;
+      query = '';
+      if (filterInput) filterInput.value = '';
+      empty?.classList.add('hidden');
+      workspace?.classList.remove('hidden');
+      render();
+    }
+
+    async function readFile(file: File): Promise<void> {
+      try {
+        load(await file.text(), file.name);
+      } catch {
+        setError('The file could not be read.');
+      }
+    }
+
+    fileInput?.addEventListener('change', () => {
+      const file = fileInput.files?.[0];
+      fileInput.value = '';
+      if (file) void readFile(file);
+    });
+
+    ['dragenter', 'dragover'].forEach((name) => drop?.addEventListener(name, (event) => {
+      event.preventDefault();
+      drop.classList.add('border-[#22c55e]');
+    }));
+    ['dragleave', 'drop'].forEach((name) => drop?.addEventListener(name, (event) => {
+      event.preventDefault();
+      drop.classList.remove('border-[#22c55e]');
+    }));
+    drop?.addEventListener('drop', (event) => {
+      const file = (event as DragEvent).dataTransfer?.files?.[0];
+      if (file) void readFile(file);
+    });
+
+    document.querySelector('[data-load-paste]')?.addEventListener('click', () => {
+      const textarea = document.getElementById('csv-paste') as HTMLTextAreaElement;
+      if (textarea?.value.trim()) load(textarea.value, 'pasted-data');
+      else setError('Paste a few CSV rows first.');
+    });
+
+    delimiterSelect?.addEventListener('change', () => {
+      if (!source) return;
+      delimiter = delimiterSelect.value === 'auto' ? detect(source) : delimiterSelect.value === 'tab' ? '\t' : delimiterSelect.value;
+      rows = parse(source, delimiter);
+      selected = new Set(columns().map((_, index) => index));
+      sortIndex = -1;
+      render();
+    });
+
+    headerToggle?.addEventListener('change', () => {
+      hasHeader = headerToggle.checked;
+      selected = new Set(columns().map((_, index) => index));
+      sortIndex = -1;
+      render();
+    });
+
+    filterInput?.addEventListener('input', () => {
+      query = filterInput.value.trim();
+      render();
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-clean]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const action = button.dataset.clean;
+        const header = hasHeader ? rows[0] : null;
+        let data = dataRows();
+        if (action === 'trim') data = data.map((row) => row.map((cell) => cell.trim()));
+        if (action === 'empty') data = data.filter((row) => row.some((cell) => cell.trim() !== ''));
+        if (action === 'dupes') {
+          const seen = new Set<string>();
+          data = data.filter((row) => {
+            const key = row.join('\u0001');
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          });
+        }
+        rows = header ? [header, ...data] : data;
+        selected = new Set(columns().map((_, index) => index));
+        render();
+      });
+    });
+
+    document.querySelector('[data-reset]')?.addEventListener('click', () => {
+      rows = [];
+      source = '';
+      empty?.classList.remove('hidden');
+      workspace?.classList.add('hidden');
+      setError('');
+      fileInput?.click();
+    });
+
+    function selectedIndexes(): number[] {
+      return columns().map((_, index) => index).filter((index) => selected.has(index));
+    }
+
+    function outputRows(): string[][] {
+      const indexes = selectedIndexes();
+      const list = visibleRows().map((row) => indexes.map((index) => row[index] ?? ''));
+      const names = columns().filter((_, index) => selected.has(index));
+      return hasHeader ? [names, ...list] : list;
+    }
+
+    function quote(value: string, separator: string): string {
+      return value.includes(separator) || /["\n\r]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value;
+    }
+
+    function output(): { text: string; extension: string; mime: string } {
+      const format = formatSelect.value;
+      const indexes = selectedIndexes();
+      const cols = columns().filter((_, index) => selected.has(index));
+      const data = visibleRows();
+      if (format === 'json') {
+        const objects = data.map((row) => {
+          const item: Record<string, string> = {};
+          indexes.forEach((index) => {
+            item[columns()[index] || 'Column ' + (index + 1)] = row[index] ?? '';
+          });
+          return item;
+        });
+        return { text: JSON.stringify(objects, null, 2), extension: 'json', mime: 'application/json' };
+      }
+      if (format === 'markdown') {
+        const escape = (value: string) => value.replace(/\|/g, '\\|').replace(/\n/g, ' ');
+        const lines = [ '| ' + cols.map(escape).join(' | ') + ' |', '| ' + cols.map(() => '---').join(' | ') + ' |' ];
+        for (const row of data) {
+          lines.push('| ' + indexes.map((index) => escape(row[index] ?? '')).join(' | ') + ' |');
+        }
+        return { text: lines.join('\n'), extension: 'md', mime: 'text/markdown' };
+      }
+      const separator = format === 'tsv' ? '\t' : ',';
+      const lines = outputRows().map((row) => row.map((cell) => quote(cell, separator)).join(separator));
+      return {
+        text: lines.join('\n'),
+        extension: format === 'tsv' ? 'tsv' : 'csv',
+        mime: format === 'tsv' ? 'text/tab-separated-values' : 'text/csv',
+      };
+    }
+
+    function fileName(extension: string): string {
+      const base = (nameInput.value || 'csv-studio').replace(/[^a-z0-9-_ ]+/gi, '').trim().replace(/\s+/g, '-') || 'csv-studio';
+      return base + '.' + extension;
+    }
+
+    document.querySelector('[data-download]')?.addEventListener('click', () => {
+      if (busy) return;
+      busy = true;
+      const result = output();
+      const name = fileName(result.extension);
+      const blob = new Blob([result.text], { type: result.mime });
+      downloadBlob(blob, name);
+      void saveRecentOutput({ slug: 'csv-studio', toolName: 'CSV Studio', fileName: name, mime: result.mime, size: blob.size, createdAt: Date.now(), blob });
+      busy = false;
+    });
+
+    document.querySelector('[data-copy]')?.addEventListener('click', async () => {
+      const result = output();
+      try {
+        await navigator.clipboard.writeText(result.text);
+        copied?.classList.remove('hidden');
+        window.setTimeout(() => copied?.classList.add('hidden'), 1800);
+      } catch {
+        setError('Clipboard access was blocked. Download the file instead.');
+      }
+    });
+  </script>
+</Layout>

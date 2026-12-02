@@ -2,6 +2,7 @@
 import type { Field, RunResult, Tool } from '../lib/tools/types';
 import { runnersFor } from './tools/registry';
 import { MAX_FILE_BYTES, copyText, formatBytes } from './tools/util';
+import { saveRecentOutput } from './library';
 
 const ICON = {
   upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>',
@@ -99,13 +100,13 @@ export function initToolRuntime(): void {
         '</section>' : '');
   const configMarkup = '<section data-config>' +
           (fields.length
-            ? '<h2 class="text-[12.5px] font-semibold text-white">Options</h2>' +
+            ? '<h2 class="text-center text-[12.5px] font-semibold text-white">Options</h2>' +
               '<div class="mt-4 grid gap-4 sm:grid-cols-2 [&>div[data-field-wrap]]:min-w-0" data-fields></div>'
             : '<div class="hidden" data-fields></div>') +
         '</section>';
   const upload = split ? '<div class="space-y-8">' + uploadMarkup + '<div data-source-preview></div></div>' : uploadMarkup;
 
-  const runMarkup = '<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">' +
+  const runMarkup = '<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-center">' +
     '<button type="button" class="' + SECONDARY + '" style="display:none" data-abort>Cancel</button>' +
     '<button type="button" class="' + PRIMARY + ' w-full sm:w-auto" data-run>' + (tool.action || 'Run tool') + '</button>' +
   '</div>';
@@ -113,15 +114,15 @@ export function initToolRuntime(): void {
     '<div class="flex items-center gap-2 text-[11.5px] text-neutral-400"><span class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/[0.10] border-t-[#22c55e]"></span><span data-status-text>Working</span></div>' +
   '</div>';
   const errorMarkup = '<div class="hidden items-start gap-2 rounded-lg border border-white/[0.10] bg-[#181819] px-4 py-3 text-[12.5px] text-[#E5E5E5]" data-error role="alert">' + ICON.alert + '<span data-error-text></span></div>';
-  const resultMarkup = '<section class="mt-10 hidden scroll-mt-20 border-t border-white/[0.07] pt-7" data-result>' +
-    '<div class="flex flex-wrap items-start justify-between gap-3">' +
+  const resultMarkup = '<section class="mt-10 hidden scroll-mt-20 border-t border-white/[0.07] pt-7 text-center" data-result>' +
+    '<div class="flex flex-col items-center gap-1">' +
       '<h2 class="text-[18px] font-semibold tracking-[-0.025em] text-white" data-result-title>Result</h2>' +
-      '<span class="pt-1 text-[10.5px] text-neutral-500" data-duration></span>' +
+      '<span class="text-[10.5px] text-neutral-500" data-duration></span>' +
     '</div>' +
-    '<div class="mt-4 flex flex-wrap gap-x-8 gap-y-3" data-metrics></div>' +
-    '<p class="mt-3 hidden text-xs leading-relaxed text-neutral-500" data-note></p>' +
-    '<div class="mt-5 flex flex-wrap gap-2" data-actions></div>' +
-    '<div class="mt-4" data-preview></div>' +
+    '<div class="mx-auto mt-4 flex max-w-3xl flex-wrap justify-center gap-x-8 gap-y-3" data-metrics></div>' +
+    '<p class="mx-auto mt-3 hidden max-w-xl text-xs leading-relaxed text-neutral-500" data-note></p>' +
+    '<div class="mt-5 flex flex-wrap justify-center gap-2" data-actions></div>' +
+    '<div class="mt-4 text-left" data-preview></div>' +
   '</section>';
 
   mount.innerHTML =
@@ -439,8 +440,26 @@ export function initToolRuntime(): void {
     const link = element('a', primary ? PRIMARY : SECONDARY);
     link.href = url;
     link.download = name;
-    link.innerHTML = ICON.download + '<span>' + escapeHtml(label) + '</span>';
+    const icon = element('span', 'contents');
+    icon.innerHTML = ICON.download;
+    link.append(icon, element('span', '', label));
     return link;
+  }
+
+  async function rememberResult(result: RunResult): Promise<void> {
+    if (tool.kind !== 'file') return;
+    if (result.kind === 'file') {
+      recordOutput(result.blob, result.name);
+      return;
+    }
+    if (result.kind !== 'files' || !result.items.length) return;
+    try {
+      const { zipStore } = await import('./tools/zip');
+      const blob = await zipStore(result.items.map((item) => ({ name: item.name, data: item.blob })));
+      recordOutput(blob, result.zipName || 'hatemypdf-files.zip');
+    } catch {
+      // A recent copy is a convenience; the live download still works if storage cannot be prepared.
+    }
   }
 
   function actionButton(label: string, icon: string, onClick: () => void | Promise<void>): HTMLButtonElement {
@@ -656,6 +675,7 @@ export function initToolRuntime(): void {
         link.click();
       }));
     }
+    void rememberResult(result);
     resultBox.scrollIntoView({ block: 'nearest' });
   }
 
@@ -803,6 +823,20 @@ export function initToolRuntime(): void {
     syncConditional();
   });
   fieldsHost.addEventListener('change', syncConditional);
+
+  // Files produced by a file tool stay in this browser so a closed tab does not force another upload.
+  function recordOutput(blob: Blob, fileName: string): void {
+    if (tool.kind !== 'file' || blob.size > 64 * 1024 * 1024) return;
+    void saveRecentOutput({
+      slug: tool.slug,
+      toolName: tool.name,
+      fileName,
+      mime: blob.type || 'application/octet-stream',
+      size: blob.size,
+      createdAt: Date.now(),
+      blob,
+    });
+  }
 
   runButton.addEventListener('click', () => void run());
   abortButton.addEventListener('click', () => {

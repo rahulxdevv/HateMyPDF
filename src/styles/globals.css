@@ -121,4 +121,27 @@
         box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
         cursor: pointer;
     }
+
+    .tool-search-input::-webkit-search-cancel-button,
+    .tool-search-input::-webkit-search-decoration {
+        -webkit-appearance: none;
+        appearance: none;
+    }
+
+    .tool-search-input::-ms-clear {
+        display: none;
+        width: 0;
+        height: 0;
+    }
+}
+[data-favorite][aria-pressed="true"] {
+  color: #22c55e;
+}
+
+[data-favorite][aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
+[data-favorite][aria-pressed="true"]:hover {
+  color: #4ade80;
 }

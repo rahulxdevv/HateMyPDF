@@ -2,6 +2,86 @@ import type { Tool } from '../../lib/tools/types';
 
 export const textTools: Tool[] = [
   {
+    slug: "json-query",
+    name: "JSON Path Explorer",
+    category: 'dev',
+    desc: "Flatten a JSON document into dotted paths and pull out every matching value with an expression like users[].email.",
+    kind: 'text',
+    action: "Explore JSON",
+    fields: [
+      { id: "input", label: "JSON document", type: "textarea", required: true, rows: 10, placeholder: '{"users":[{"name":"Ada","role":"engineer"}]}', mono: true },
+      { id: "path", label: "Path filter", type: "text", placeholder: "users[].name or *email*", help: "Leave empty to list every leaf path. Use a dot path, [] for arrays, and * as a wildcard." },
+      { id: "format", label: "Output", type: "segmented", value: "table", options: [ { value: "table", label: "Paths" }, { value: "json", label: "JSON" }, { value: "csv", label: "CSV" } ] },
+    ],
+  },
+  {
+    slug: "text-diff",
+    name: "Text Difference Checker",
+    category: 'text',
+    desc: "Compare two blocks of text word by word or line by line and read a clean list of additions and removals.",
+    kind: 'text',
+    action: "Compare text",
+    fields: [
+      { id: "left", label: "Original text", type: "textarea", required: true, rows: 7, placeholder: "Paste the earlier version." },
+      { id: "right", label: "Revised text", type: "textarea", required: true, rows: 7, placeholder: "Paste the newer version." },
+      { id: "unit", label: "Compare by", type: "segmented", value: "word", options: [ { value: "word", label: "Words" }, { value: "line", label: "Lines" }, { value: "char", label: "Characters" } ] },
+    ],
+  },
+  {
+    slug: "text-summarizer",
+    name: "Key Sentence Extractor",
+    category: 'text',
+    desc: "Score every sentence by word frequency and pull out the few lines that carry the meaning of a long passage.",
+    kind: 'text',
+    action: "Extract key sentences",
+    runner: "text-summarizer",
+    fields: [
+      { id: "input", label: "Text to condense", type: "textarea", required: true, rows: 12, placeholder: "Paste an article, report or transcript." },
+      { id: "ratio", label: "Share of sentences to keep", type: "slider", min: 10, max: 80, step: 5, value: 25, display: "percent" },
+      { id: "order", label: "Keep original order", type: "checkbox", value: true },
+    ],
+  },
+  {
+    slug: "reading-level",
+    name: "Reading Level Checker",
+    category: 'text',
+    desc: "Work out Flesch reading ease, Flesch-Kincaid grade, Gunning Fog and SMOG for a draft, then list the longest sentences.",
+    kind: 'text',
+    action: "Check reading level",
+    runner: "reading-level",
+    fields: [
+      { id: "text", label: "Your draft", type: "textarea", required: true, rows: 12, placeholder: "Paste at least a few sentences of real prose." },
+    ],
+  },
+  {
+    slug: "bracket-balancer",
+    name: "Bracket and Quote Balancer",
+    category: 'dev',
+    desc: "Check that every bracket, brace and quote closes in the right order and point at the exact line where a block breaks.",
+    kind: 'text',
+    action: "Check balance",
+    runner: "bracket-balancer",
+    fields: [
+      { id: "text", label: "Code or text", type: "textarea", required: true, rows: 10, mono: true, placeholder: 'function run(a, b) {' },
+      { id: "quotes", label: "Also check single and double quotes", type: "checkbox", value: false },
+    ],
+  },
+  {
+    slug: "markdown-table-generator",
+    name: "Markdown Table Builder",
+    category: 'text',
+    desc: "Paste tab, comma or pipe separated rows and get a clean Markdown table with the alignment you choose.",
+    kind: 'text',
+    action: "Build table",
+    runner: "markdown-table-generator",
+    fields: [
+      { id: "input", label: "Rows", type: "textarea", required: true, rows: 8, mono: true, placeholder: "Tool,Category,Free\nPDF to JPG,PDF,Yes" },
+      { id: "header", label: "First row is a header", type: "checkbox", value: true },
+      { id: "align", label: "Alignment", type: "segmented", value: "left", options: [ { value: "left", label: "Left" }, { value: "center", label: "Center" }, { value: "right", label: "Right" } ] },
+    ],
+  },
+
+  {
     slug: "word-counter",
     name: "Word Counter",
     category: 'text',
@@ -22,6 +102,15 @@ export const textTools: Tool[] = [
     fields: [
       { id: "input", label: "Your text", type: "textarea", required: true, rows: 8, placeholder: "Paste or type your text here..." },
     ],
+  },
+  {
+    slug: "csv-studio",
+    name: "CSV Studio",
+    category: 'text',
+    featured: true,
+    desc: "Open, search, sort, clean and export CSV data as CSV, TSV, JSON or Markdown without a spreadsheet.",
+    kind: 'text',
+    action: "Open CSV Studio",
   },
   {
     slug: "sentence-counter",

@@ -11,7 +11,7 @@ For the past two decades, web applications followed a rigid client-server archit
 
 This paradigm created significant performance bottlenecks, expensive cloud infrastructure overhead, and major privacy concerns. Every time a user needed to compress a PDF or convert an image, sensitive personal files had to travel across the public internet to third-party servers.
 
-The emergence of **WebAssembly (WASM)**, standardized as the fourth official language of the web alongside HTML, CSS, and JavaScript, fundamentally altered web computing. In this 2,000+ word technical deep dive, we look at how browser memory, Web Workers, Canvas and WebAssembly fit together, and where a local-first file tool draws its limits.
+WebAssembly (WASM), a binary instruction format standardised by the W3C alongside HTML, CSS and JavaScript, changed what a browser can run locally. This guide looks at how browser memory, Web Workers, Canvas and WebAssembly fit together, and where a local-first file tool draws its limits.
 
 ---
 
@@ -37,7 +37,7 @@ JavaScript is a dynamically typed, garbage-collected scripting language. Modern 
 
 1. **Parsing**: The engine parses JS source code into an Abstract Syntax Tree (AST).
 2. **Ignition / Baseline Compilation**: The AST is converted into bytecode and executed immediately.
-3. **Optimizing Compilation (Turbofan)**: If a function is called repeatedly ("hot code"), the JIT compiler generates optimized machine code based on type profiling assumptions.
+3. **Optimising compilation (Turbofan)**: If a function is called repeatedly ("hot code"), the JIT compiler generates optimised machine code based on type profiling assumptions.
 4. **Deoptimization**: If a variable type changes unexpectedly at runtime, the engine must discard the optimized machine code and fall back to baseline bytecode ("deoptimization penalty").
 
 This dynamic typing and garbage collection overhead makes JavaScript less suitable for CPU-bound tasks like processing raw image matrices or parsing dense PDF object streams.
@@ -49,10 +49,10 @@ In 2013, Mozilla introduced **asm.js**, an extremely strict subset of JavaScript
 Standardized by the W3C in 2017, **WebAssembly (WASM)** is a low-level, binary instruction format for a stack-based virtual machine. WASM is designed to be compiled from high-performance languages such as C, C++, Rust, and Go.
 
 #### Key Characteristics of WebAssembly:
-- **Binary Format**: Distributed as compact `.wasm` binary files that parse up to 20x faster than equivalent JavaScript source code.
-- **Predictable Performance**: Executes at **near-native speed (typically within 1.5x of native C code)** because it eliminates dynamic type profiling and garbage collection pauses.
-- **Hardware Access**: Direct access to SIMD (Single Instruction, Multiple Data) vector instructions for parallel mathematical computations.
-- **Sandboxed Security**: Executes within a memory-safe, isolated browser execution sandbox.
+- **Binary Format**: Distributed as compact `.wasm` modules that decode faster than equivalent JavaScript source text has to be parsed.
+- **Predictable Performance**: Runs at speeds close to native code for numeric work, because there is no dynamic type profiling and no garbage collector inside the module itself.
+- **Vector Instructions**: SIMD instructions are available for parallel arithmetic when the module uses them.
+- **Sandboxed Execution**: A module can only touch memory it has been given and the functions the host chose to import.
 
 ---
 
@@ -73,8 +73,8 @@ One of WebAssembly's most important architectural concepts is its **Linear Memor
 ```
 
 ### How WASM Memory Works:
-1. **ArrayBuffer Representation**: WebAssembly linear memory is represented in JavaScript as a contiguous, resizable `WebAssembly.Memory` object (which wraps a standard JavaScript `SharedArrayBuffer` or `ArrayBuffer`).
-2. **Page Allocation**: Memory is allocated in fixed pages of **64 Kilobytes (65,536 bytes)**. A WASM module can request memory expansion at runtime via the `memory.grow()` instruction.
+1. **ArrayBuffer Representation**: WebAssembly linear memory appears in JavaScript as a contiguous, growable buffer exposed through `WebAssembly.Memory`. Shared memory uses a `SharedArrayBuffer` and requires cross-origin isolation.
+2. **Page Allocation**: Memory grows in pages of 64 KiB (65,536 bytes). A module can request more at runtime with `memory.grow`.
 3. **Pointers & Offsets**: Inside C/C++ code, pointers are simply 32-bit integer offsets pointing to specific byte indices within this linear ArrayBuffer.
 
 ### Zero-Copy Memory Transfers
@@ -84,7 +84,7 @@ The alternative is **zero-copy pointer passing**:
 1. JavaScript allocates a memory region directly inside the WASM module's linear memory heap via `wasmExports.malloc(fileSize)`.
 2. JavaScript writes the input file bytes directly into `wasmMemory.buffer` at the returned pointer address.
 3. The C/WASM function processes the data in-place and returns an output byte pointer.
-4. JavaScript constructs a `Blob` directly over the WASM output memory slice without making duplicate copies in RAM!
+4. JavaScript copies the output range out of the module's memory and builds a `Blob` from it. A `Blob` cannot reference WebAssembly memory directly, so this final copy is unavoidable.
 
 ---
 
@@ -117,11 +117,11 @@ When sending large `ArrayBuffer` objects to a Web Worker, normal cloning copies 
 const worker = new Worker('file-worker.js');
 const buffer = await file.arrayBuffer();
 
-// The second argument transfers ownership of buffer instantly (0ms overhead)
+// The second argument transfers ownership of the buffer instead of copying its bytes.
 worker.postMessage({ type: 'PROCESS_FILE', payload: buffer }, [buffer]);
 ```
 
-After transfer, the original buffer is detached from the main thread, making memory allocation instantaneous without duplicating bytes in RAM.
+After transfer, the original buffer is detached from the main thread. The bytes are not duplicated, although the receiving worker still has to allocate and parse them.
 
 ---
 
@@ -135,7 +135,7 @@ That is why this site does not advertise a fixed "8x faster" multiplier, a per-f
 - **Large scans and heavy PDFs** can take several seconds, especially on a phone.
 - **Rasterising pages** costs more than re-saving a document because every page has to be rendered.
 - **Available memory** matters more than the raw file size, and the tool caps a file at 400 MB.
-- **No upload wait** is a real benefit, but it is not the same as "instant".
+- **No upload wait** is a real benefit, but it is not the same as instant.
 
 ---
 
