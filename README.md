@@ -4,41 +4,45 @@ Fast, privacy-first, 100% in-browser PDF manipulation, file conversion, and deve
 
 Every tool executes locally inside your web browser using HTML5 Canvas, WebAssembly (WASM), and `pdf-lib`. Your documents, images, and data never leave your device.
 
-<img width="1366" height="768" alt="image" src="https://github.com/user-attachments/assets/7802c60e-3538-47aa-b747-14f002e1eb07" />
+<img width="1366" height="768" alt="HateMyPDF homepage" src="https://github.com/user-attachments/assets/7802c60e-3538-47aa-b747-14f002e1eb07" />
+
+Built and maintained by [Rahul Kumar (@rahulxdevv)](https://github.com/rahulxdevv).
 
 ---
 
 ## Features
 
-- **100% In-Browser & Private**: Zero server uploads, zero accounts, zero analytics trackers on your files.
-- **110+ Tools**: Complete catalog covering PDF management, image conversion, developer utilities, SEO helpers, audio/video tools, and calculators.
-- **Clean Pipeline UI**: Streamlined 3-step workflow (Upload &rarr; Configure &rarr; Verify & Download) with zero cluttered text.
-- **Minimal Theme**: Cohesive Black, Green & White palette with crisp SVG icons.
-- **Fast Static Delivery**: Pre-rendered with Astro for sub-second page loads and optimal Core Web Vitals.
+- **100% In-Browser & Private**: no uploads, no accounts, no watermarks. File contents never touch a server.
+- **880+ Tools**: PDF, image and format conversion, developer and security utilities, text and data, web and SEO, math, audio and video, and daily utilities.
+- **Saved Locally**: favourites and the last outputs you generated are kept in your browser (localStorage and IndexedDB), so a closed tab does not mean a lost file.
+- **Clean Tool UI**: a dropzone, compact options, and an explicit result with before/after metrics and a download action.
+- **Minimal Theme**: black, green and white palette with Lucide icons and the Geist typeface.
+- **Fast Static Delivery**: pre-rendered with Astro for fast page loads and good Core Web Vitals.
 
 ---
 
 ## Tool Categories
 
-| Suite | Tools | Highlights |
-| :--- | :--- | :--- |
-| **PDF Suite** | 25 tools | Compress, Merge, Split, Protect, Unlock, Rotate, Watermark, Grayscale, OCR & Conversion |
-| **Format Conversion** | 25 tools | JPG, PNG, WebP, AVIF, HEIC, SVG, ICO, and Base64 format converters |
-| **Developer & Security** | 20 tools | JSON Formatter, Base64, JWT Inspector, Diff Checker, Hashes, UUID, Bcrypt, RSA Key Gen |
-| **Web & SEO** | 5 tools | Sitemap Generator, Robots.txt Generator, Open Graph Preview, Meta Tag Analyzer |
-| **Math & Calculations** | 5 tools | Percentage, Matrix, Binary/Bitwise, Random Generator, EMI Loan Calculator |
-| **Audio & Video** | 5 tools | Audio Converter, Audio Trimmer, Video Compressor, Video to GIF, Audio Ripper |
-| **Daily Utilities** | 15 tools | IP Lookup, QR Code Generator, Color Picker, Unit Converter, Timezone Comparison |
-| **Text & Data** | 10 tools | Word Counter, Markdown Previewer, CSV to JSON, Slug Generator, Line Sorter |
+| Suite | Highlights |
+| :--- | :--- |
+| **PDF Suite** | Compress, merge, split, protect, unlock, rotate, flatten, inspect, compare, convert |
+| **Image & Format** | Resize, crop, compress, convert between JPG, PNG, WebP, AVIF, HEIC, SVG, ICO and Base64 |
+| **Developer** | JSON formatter and query, text diff, base64, JWT inspector, hashes, UUID, regex, CSV Studio |
+| **Security & Keys** | AES text and file encryption, password generation, PEM inspection |
+| **Text & Data** | Word counter, case and slug converters, sorter, dedupe, summariser, Markdown tables |
+| **Web & SEO** | Sitemap, robots.txt, Open Graph preview, meta tag analysis |
+| **Math & Finance** | Percentage, matrix, binary and bitwise, random generators, loan calculators |
+| **Audio & Video** | Audio conversion and trim, video compression, video to GIF |
+| **Daily Utilities** | IP lookup, QR codes, colour picker, unit converter, timezone comparison |
 
 ---
 
 ## Tech Stack
 
-- **Framework**: [Astro 7](https://astro.build/) (Static Site Generation)
+- **Framework**: [Astro 7](https://astro.build/) (static site generation)
 - **Styling**: [Tailwind CSS v4](https://tailwindcss.com/)
-- **Icons**: [Lucide Icons](https://lucide.dev/)
-- **PDF Engine**: [`pdf-lib`](https://pdf-lib.js.org/) + client-side WebAssembly
+- **Icons**: [Lucide](https://lucide.dev/)
+- **PDF Engine**: [`pdf-lib`](https://pdf-lib.js.org/) and [`pdfjs-dist`](https://mozilla.github.io/pdf.js/)
 - **Bundler**: [Vite](https://vitejs.dev/)
 
 ---
@@ -53,11 +57,8 @@ Every tool executes locally inside your web browser using HTML5 Canvas, WebAssem
 ### Installation
 
 ```bash
-# Clone the repository
 git clone https://github.com/rahulxdevv/hatemypdf.git
 cd hatemypdf
-
-# Install dependencies
 npm install
 ```
 
@@ -67,15 +68,12 @@ npm install
 npm run dev
 ```
 
-Visit `http://localhost:4321` in your browser.
+Visit `http://localhost:4321`.
 
 ### Production Build
 
 ```bash
-# Build static site to ./dist
 npm run build
-
-# Preview production build locally
 npm run preview
 ```
 
@@ -85,18 +83,19 @@ npm run preview
 
 ```text
 /
-├── public/               # Static assets (favicons, site manifest)
+├── public/                 # Static assets (favicons, manifest)
 ├── src/
-│   ├── components/       # Reusable Astro UI components (Header, Footer, DashedCard)
-│   ├── content/          # Markdown content collections (blog articles, guides)
-│   ├── layouts/          # Base Layout with SEO & schema metadata
-│   ├── pages/            # Astro routes & category hubs (/pdf, /convert, /dev, etc.)
-│   │   ├── tools/
-│   │   │   ├── [slug].astro   # Universal client-side execution engine
-│   │   │   └── index.astro    # All Tools catalog with live search
-│   └── styles/
-│       └── globals.css   # Tailwind CSS tokens & base styles
-├── astro.config.mjs      # Astro configuration
+│   ├── components/         # Header, Footer, Hero, ToolCard, hub components
+│   ├── content/blog/       # Markdown guides
+│   ├── data/tools/         # Tool specs, grouped by category
+│   ├── layouts/            # SEO, Open Graph and page shell
+│   ├── pages/              # Routes, category hubs and /tools catalog
+│   │   └── tools/
+│   │       ├── [slug].astro  # Shared client-side tool runtime
+│   │       └── csv-studio.astro
+│   ├── scripts/            # Tool runners and browser storage helpers
+│   └── styles/globals.css  # Tailwind tokens and base styles
+├── astro.config.mjs
 └── package.json
 ```
 
@@ -104,12 +103,23 @@ npm run preview
 
 ## Privacy Architecture
 
-1. **Zero Uploads**: File operations use `FileReader`, `ArrayBuffer`, and in-memory WebAssembly buffers.
-2. **Offline-Capable**: Once loaded, tools work even without an internet connection.
-3. **No Telemetry on Data**: File contents, file names, and processed outputs are never sent to external servers or logged.
+1. **Zero Uploads**: file operations use `FileReader`, `ArrayBuffer` and in-memory canvas and WebAssembly buffers.
+2. **Local Storage Only**: favourites and recent outputs live in your browser and can be cleared at any time from the tools page.
+3. **No Telemetry on Data**: file contents, names and outputs are never sent to a server by the tools.
+4. **Network Lookups**: the IP, DNS, WHOIS and speed-test tools contact public services with a query. No file is sent.
+
+---
+
+## Credits
+
+- Created and maintained by **[Rahul Kumar](https://github.com/rahulxdevv)** ([@rahulxdevv](https://github.com/rahulxdevv)).
+- Built with [Astro](https://astro.build/), [Tailwind CSS](https://tailwindcss.com/), [Lucide](https://lucide.dev/), [pdf-lib](https://pdf-lib.js.org/) and [PDF.js](https://mozilla.github.io/pdf.js/).
+- Geist typeface by [Vercel](https://vercel.com/font).
 
 ---
 
 ## License
 
-MIT License. Free for personal and commercial use.
+Source-available for **non-commercial use only**. See [LICENSE](./LICENSE).
+
+You may read, fork and modify the code for personal projects, learning and evaluation. You may not use it, in whole or in part, in a commercial product or service, or to sell access to it. Commercial use requires written permission from the copyright holder.

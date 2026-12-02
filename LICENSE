@@ -1,0 +1,65 @@
+HateMyPDF Non-Commercial License
+Copyright (c) 2026 Rahul Kumar (rahulxdevv) <https://github.com/rahulxdevv>
+All rights reserved.
+
+This license grants you permission to use, copy, modify and share the
+software in this repository (the "Software") for non-commercial purposes
+only, subject to the conditions below.
+
+1. Permitted use
+
+   You may, without charge:
+   a. read and study the source code;
+   b. fork and copy the Software for personal projects, learning,
+      experimentation, evaluation and non-commercial research;
+   c. modify the Software and share your modifications, provided this
+      license file is kept intact and the original copyright notice is
+      preserved.
+
+2. Prohibited use
+
+   Without prior written permission from the copyright holder, you may not:
+   a. use the Software, in whole or in part, for any commercial purpose,
+      including in a paid product, a service that earns revenue, or an
+      internal business tool that serves a commercial organisation;
+   b. sell, sublicense, rent, lease or otherwise charge for the Software
+      or for access to it;
+   c. ship the Software as part of a product, template, theme or starter
+      kit that is sold or monetised;
+   d. operate a hosted or mirror deployment of the Software that carries
+      advertising, sponsorships, paid listings or any other monetisation;
+   e. use the names, logo or branding of HateMyPDF or Rahul Kumar in a
+      way that suggests endorsement of your product.
+
+3. Attribution
+
+   Any substantial portion of the Software that you redistribute, and any
+   public deployment permitted under Section 5, must keep a clear credit to
+   Rahul Kumar (rahulxdevv), https://github.com/rahulxdevv, in its
+   documentation and, where the Software runs as a website, in an
+   accessible page such as an "About" or "Credits" page.
+
+4. No warranty
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+   OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+   SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+5. Commercial licensing
+
+   Commercial use, white-labelling and hosted commercial deployments are
+   available under a separate written agreement. To request one, contact
+   the copyright holder through https://github.com/rahulxdevv.
+
+6. Termination
+
+   Your rights under this license end automatically if you breach any of
+   its terms. On termination you must stop using and distributing the
+   Software.
+
+This license applies only to the source code in this repository. Third-party
+libraries listed in `package.json` remain under their own licenses.

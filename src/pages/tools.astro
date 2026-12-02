@@ -147,9 +147,9 @@ const schema = [
             </div>
           </div>
 
-          <div class="pt-2 text-center">
+          <div class="pt-2 text-left">
             <h2 data-context-title class="text-[24px] font-semibold tracking-[-0.035em] text-white">All {totalTools} tools</h2>
-            <p data-context-desc class="mx-auto mt-2 max-w-xl text-[12px] leading-5 text-neutral-500">Every tool in the catalog in one searchable grid. Search by name or task, or choose a category to narrow it down.</p>
+            <p data-context-desc class="mt-2 max-w-[500px] text-balance text-[12px] leading-5 text-neutral-500">Every tool in the catalog in one searchable grid. Open a category or type a task to narrow it down.</p>
             <p class="mt-1.5 text-[11px] text-neutral-500"><span data-count>{totalTools}</span> <span data-count-label>tools</span></p>
           </div>
 
@@ -242,7 +242,7 @@ const schema = [
       if (desc) {
         desc.textContent = query
           ? (total === 1 ? 'One tool matches this search across every category.' : total + ' tools match this search across every category.')
-          : (active?.dataset.desc || 'Every tool in the catalog in one searchable grid.');
+          : (active?.dataset.desc || 'Every tool in the catalog in one searchable grid. Open a category or type a task to narrow it down.');
       }
       if (count) count.textContent = String(total);
       if (countLabel) countLabel.textContent = 'tools';
