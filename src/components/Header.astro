@@ -79,7 +79,7 @@ const resourceFiles = [
   </div>
 
   <div id="mega-dropdown-container" class="pointer-events-none absolute left-0 right-0 top-full z-50 hidden w-full">
-    <div class="pointer-events-auto mx-auto w-full max-w-[1060px] px-5 pt-2 md:px-8">
+    <div class="pointer-events-auto mx-auto w-full max-w-[1060px] px-5 pt-3 md:px-8">
       <div class="overflow-hidden rounded-xl border border-white/[0.09] bg-[#111214]">
         <div id="panel-tools" class="dropdown-panel hidden">
           <div class="grid gap-6 p-5 lg:grid-cols-[minmax(0,1fr)_280px] lg:p-6">
@@ -255,6 +255,9 @@ const resourceFiles = [
     const panel = document.getElementById('panel-' + id);
     if (!wrapper || !panel || !container) return;
     activeId = id;
+    const other = 560;
+    const offset = wrapper.getBoundingClientRect().left + wrapper.offsetWidth / 2 - window.innerWidth / 2;
+    container.style.setProperty('--panel-shift', Math.round(Math.max(-other, Math.min(other, offset))) + 'px');
     container.classList.remove('hidden');
     panel.classList.remove('hidden');
     const trigger = wrapper.querySelector<HTMLButtonElement>('.nav-trigger');
@@ -334,5 +337,10 @@ const resourceFiles = [
 <style>
   #site-header.is-scrolled {
     background-color: #0e0f10;
+  }
+
+  #mega-dropdown-container > div {
+    transform: translateX(var(--panel-shift, 0px));
+    transition: transform 140ms ease;
   }
 </style>

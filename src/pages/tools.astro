@@ -282,6 +282,19 @@ const schema = [
     if (sentinel) loadObserver.observe(sentinel);
     window.requestAnimationFrame(fillViewport);
 
+    let fillQueued = false;
+    function queueFill() {
+      if (fillQueued) return;
+      fillQueued = true;
+      window.requestAnimationFrame(() => {
+        fillQueued = false;
+        fillViewport();
+      });
+    }
+
+    window.addEventListener('scroll', queueFill, { passive: true });
+    window.addEventListener('resize', queueFill, { passive: true });
+
     document.addEventListener('keydown', (event) => {
       if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target as HTMLElement | null;

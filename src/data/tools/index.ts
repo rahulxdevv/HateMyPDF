@@ -17,6 +17,7 @@ import { seoPresetTools } from './generated/seo';
 import { dailyPresetTools } from './generated/daily';
 import { extraTools } from './extra';
 import { expandedTools } from './expanded';
+import { missingTools } from './missing';
 
 export const tools: Tool[] = [
   ...pdfTools,
@@ -37,6 +38,7 @@ export const tools: Tool[] = [
   ...dailyPresetTools,
   ...extraTools,
   ...expandedTools,
+  ...missingTools,
 ];
 
 const seen = new Set<string>();

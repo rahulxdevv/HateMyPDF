@@ -502,7 +502,7 @@ export const pdfTools: Tool[] = [
   },
   {
     slug: 'images-to-pdf',
-    name: 'Images to PDF',
+    name: 'Image to PDF',
     category: 'pdf',
     desc: 'Combine JPG, PNG or WebP photos into a single multi-page PDF document.',
     kind: 'file',
