@@ -13,17 +13,28 @@
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.19",
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/geist-mono": "^5.3.0",
     "@lucide/astro": "^1.28.0",
     "@pdfsmaller/pdf-decrypt": "^1.0.1",
     "@pdfsmaller/pdf-encrypt": "^1.2.0",
     "@tailwindcss/vite": "^4.3.3",
     "astro": "^7.1.6",
+    "bcryptjs": "^3.0.3",
+    "heic2any": "^0.0.4",
+    "jsbarcode": "^3.12.3",
     "lucide-astro": "^0.556.0",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.4.299",
-    "tailwindcss": "^4.3.3"
+    "qrcode": "^1.5.4",
+    "tailwindcss": "^4.3.3",
+    "utif": "^3.1.0"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/jsbarcode": "^3.11.4",
+    "@types/qrcode": "^1.5.6",
+    "@types/utif": "^3.0.6",
     "sharp": "^0.35.3"
   }
 }

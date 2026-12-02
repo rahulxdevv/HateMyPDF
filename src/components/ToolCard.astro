@@ -1,0 +1,20 @@
+---
+import type { Tool } from '../lib/tools/types';
+import CategoryIcon from './CategoryIcon.astro';
+
+interface Props {
+  tool: Tool;
+}
+const { tool } = Astro.props;
+---
+
+<a
+  href={'/tools/' + tool.slug}
+  class="group flex h-full flex-col rounded-xl border border-white/[0.07] bg-[#111214] p-4 no-underline transition-colors hover:border-white/[0.14] hover:bg-[#151619] focus-visible:border-[#22c55e] focus-visible:outline-none sm:p-5"
+>
+  <div class="flex items-start justify-between gap-3">
+    <h3 class="text-[14px] font-semibold leading-snug text-white sm:text-[15px]">{tool.name}</h3>
+    <CategoryIcon id={tool.category} class="mt-0.5 h-4 w-4 shrink-0 text-neutral-500 transition-colors group-hover:text-[#22c55e]" />
+  </div>
+  <p class="mt-2 line-clamp-3 text-[11.5px] leading-5 text-neutral-400 sm:text-[12.5px]">{tool.desc}</p>
+</a>

@@ -1,0 +1,99 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from './Header.astro';
+import Footer from './Footer.astro';
+import CategoryIcon from './CategoryIcon.astro';
+import { ShieldCheck, UserRoundX } from 'lucide-astro';
+import ToolCard from './ToolCard.astro';
+import { toolsByCategory, totalTools } from '../data/tools/index';
+import type { Category } from '../lib/tools/types';
+
+interface Props {
+  category: Category;
+}
+
+const { category } = Astro.props;
+const list = toolsByCategory(category.id);
+const siteUrl = Astro.site ? Astro.site.origin : 'https://pdf.rahulxdevv.com';
+const canonicalUrl = siteUrl + category.hub;
+const title = category.name + ' Tools - Free, Private, In-Browser | HateMyPDF';
+const description = category.desc + ' All ' + list.length + ' tools run in your browser. File tools never upload, and no account is needed.';
+
+const schema = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: category.name + ' Tools - HateMyPDF',
+    url: canonicalUrl,
+    description,
+    isPartOf: { '@type': 'WebSite', name: 'HateMyPDF', url: siteUrl },
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: list.length,
+      itemListElement: list.map((tool, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: tool.name,
+        url: siteUrl + '/tools/' + tool.slug,
+      })),
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl + '/' },
+      { '@type': 'ListItem', position: 2, name: 'All tools', item: siteUrl + '/tools' },
+      { '@type': 'ListItem', position: 3, name: category.name, item: canonicalUrl },
+    ],
+  },
+];
+---
+
+<Layout title={title} description={description} canonicalUrl={canonicalUrl} jsonLd={schema}>
+  <Header />
+  <main class="min-h-screen bg-[#0E0F10] px-5 pb-24 pt-[104px] text-[#E5E5E5] md:px-8 md:pt-[120px] lg:px-10">
+    <div class="mx-auto w-full max-w-[1180px]">
+      <nav aria-label="Breadcrumb" class="mb-8 flex items-center gap-2.5 text-[11px] text-neutral-500">
+        <a href="/" class="no-underline transition-colors hover:text-white">Home</a>
+        <span class="text-neutral-800" aria-hidden="true">/</span>
+        <a href="/tools" class="no-underline transition-colors hover:text-white">All tools</a>
+        <span class="text-neutral-800" aria-hidden="true">/</span>
+        <span class="text-neutral-300">{category.name}</span>
+      </nav>
+
+      <div class="flex flex-col justify-between gap-8 border-b border-white/[0.07] pb-10 lg:flex-row lg:items-end">
+        <div class="max-w-2xl">
+          <h1 class="text-[36px] font-semibold leading-[1.04] tracking-[-0.045em] text-white sm:text-[46px] md:text-[54px]">
+            {category.name} <span class="text-[#22c55e]">tools</span>
+          </h1>
+          <p class="mt-4 max-w-xl text-[13px] leading-6 text-neutral-400 sm:text-[14px]">{category.desc}</p>
+          <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2.5 text-[11px] text-neutral-500">
+            <span>{list.length} tools</span>
+            <span class="inline-flex items-center gap-1.5"><ShieldCheck class="h-3.5 w-3.5 text-[#22c55e]" stroke-width={1.75} />No file uploads</span>
+            <span class="inline-flex items-center gap-1.5"><UserRoundX class="h-3.5 w-3.5 text-[#22c55e]" stroke-width={1.75} />No account</span>
+          </div>
+        </div>
+
+        <a href="/tools" class="inline-flex h-10 w-fit items-center justify-center rounded-lg border border-white/[0.10] bg-white/[0.025] px-4 text-[11.5px] font-medium text-neutral-300 no-underline transition-colors hover:border-white/[0.18] hover:bg-white/[0.05] hover:text-white">
+          Open the full catalog
+        </a>
+      </div>
+
+      <div class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {list.map((tool) => <ToolCard tool={tool} />)}
+      </div>
+
+      <section class="mt-14 flex flex-col justify-between gap-5 border-t border-white/[0.07] pt-8 sm:flex-row sm:items-center">
+        <div>
+          <h2 class="text-[16px] font-semibold text-white">Need a different kind of tool?</h2>
+          <p class="mt-1.5 max-w-lg text-[12px] leading-5 text-neutral-500">The full catalog has {totalTools} tools across PDF, images, code, security, text, web, math, media and daily work.</p>
+        </div>
+        <a href="/tools" class="inline-flex h-10 w-fit shrink-0 items-center justify-center rounded-lg bg-[#22c55e] px-5 text-[12px] font-semibold text-[#06130a] no-underline transition-colors hover:bg-[#4ade80]">
+          Browse all {totalTools} tools
+        </a>
+      </section>
+    </div>
+  </main>
+  <Footer />
+</Layout>

@@ -1,4 +1,6 @@
 ---
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
 import '../styles/globals.css';
 
 export interface Props {
@@ -13,9 +15,9 @@ export interface Props {
 }
 
 const {
-  title = 'HateMyPDF - Free Online PDF & File Tools (100% In-Browser & Private)',
-  description = 'Free online PDF tools, image format converters, code formatters, and developer utilities. Process files 100% in your browser with zero uploads.',
-  keywords = 'online pdf tools, image compressor online, compress pdf free, jpg to png, json formatter, qr code generator, free file converter, browser webassembly tools',
+  title = 'HateMyPDF - Free Browser File Tools, No Uploads',
+  description = 'Free PDF, image, developer, security, text, SEO, math and media tools. Files are processed in your browser with no uploads, accounts or watermarks.',
+  keywords = 'online pdf tools, image compressor online, compress pdf free, jpg to png, json formatter, qr code generator, free file converter, browser file tools, encrypt text online, jwt verifier, pdf text editor',
   canonicalUrl,
   noindex = false,
   ogType = 'website',
@@ -23,7 +25,7 @@ const {
   jsonLd,
 } = Astro.props;
 
-const siteUrl = Astro.site ? Astro.site.origin : 'https://hatemypdf.com';
+const siteUrl = Astro.site ? Astro.site.origin : 'https://pdf.rahulxdevv.com';
 const canonical = canonicalUrl || new URL(Astro.url.pathname, siteUrl).href;
 
 // Universal Organization & WebSite Schemas for SEO
@@ -123,20 +125,18 @@ const mergedJsonLd = jsonLd
     <meta property="og:type" content={ogType} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={`${siteUrl}${ogImage}`} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="HateMyPDF file tools wordmark on a dark background" />
 
     <!-- Twitter Cards -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={`${siteUrl}${ogImage}`} />
+    <meta name="twitter:image:alt" content="HateMyPDF file tools wordmark on a dark background" />
 
-    <!-- Typography: Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Typography is self-hosted with Geist. -->
 
     <!-- JSON-LD Structured Data for Rich Snippets -->
     <script type="application/ld+json" set:html={JSON.stringify(mergedJsonLd)} />

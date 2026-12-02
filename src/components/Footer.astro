@@ -1,106 +1,80 @@
 ---
-import DashedCard from './DashedCard.astro';
+import { ShieldCheck } from 'lucide-astro';
+import BrandMark from './BrandMark.astro';
+import { totalTools } from '../data/tools/index';
 
-const navColumns = [
+const currentYear = new Date().getFullYear();
+const columns = [
   {
     title: 'Product',
     links: [
-      { label: 'All Tools Catalog', href: '/tools' },
-      { label: 'PDF Suite', href: '/pdf' },
-      { label: 'Format Converter', href: '/convert' },
-      { label: 'Developer Utilities', href: '/dev' },
+      { label: 'All tools', href: '/tools' },
+      { label: 'Browse categories', href: '/#tools' },
+      { label: 'New tools', href: '/#new' },
     ],
   },
   {
-    title: 'Category',
+    title: 'Resources',
     links: [
-      { label: 'Compress PDF', href: '/tools/compress-pdf' },
-      { label: 'Merge PDF', href: '/tools/merge-pdf' },
-      { label: 'JPG to PNG', href: '/tools/jpg-to-png' },
-      { label: 'JSON Formatter', href: '/tools/json-formatter' },
+      { label: 'Guides', href: '/blog' },
+      { label: 'Resources', href: '/resources' },
+      { label: 'Sitemap', href: '/sitemap.xml' },
+      { label: 'llms.txt', href: '/llms.txt' },
     ],
   },
   {
     title: 'Company',
     links: [
-      { label: 'About Us', href: '/about' },
-      { label: 'Blog & Guides', href: '/blog' },
+      { label: 'About', href: '/about' },
+      { label: 'Privacy', href: '/privacy' },
+      { label: 'Terms', href: '/terms' },
     ],
   },
   {
-    title: 'Legal',
+    title: 'Support',
     links: [
-      { label: 'Privacy Policy', href: '/privacy' },
-      { label: 'Terms of Service', href: '/terms' },
+      { label: 'Email support', href: 'mailto:support@pdf.rahulxdevv.com' },
+      { label: 'Report a tool', href: 'mailto:support@pdf.rahulxdevv.com?subject=Tool%20issue' },
+      { label: 'Suggest a tool', href: 'mailto:support@pdf.rahulxdevv.com?subject=Tool%20suggestion' },
     ],
   },
 ];
-
-const currentYear = new Date().getFullYear();
 ---
 
-<footer class="w-full bg-[#0E0F10] text-[#E5E5E5] pb-8 pt-6 sm:pt-10">
-  <div class="mx-auto w-full max-w-[1280px] px-6 md:px-8 lg:px-12">
-    <DashedCard class="bg-[#0E0F10]">
-      <!-- Top Brand Bar -->
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 px-6 sm:px-8 py-6">
-        <div class="flex flex-col gap-1.5">
-          <a href="/" class="inline-flex items-center gap-2.5 text-lg font-bold text-[#E5E5E5] no-underline">
-            <img src="/favicon.svg" alt="HateMyPDF" class="h-6 w-6 rounded-md shrink-0 shadow-sm" />
-            <span>HateMyPDF</span>
-          </a>
-          <p class="text-neutral-400 text-xs leading-relaxed max-w-sm">
-            Browser-based PDF and file tools running locally in WebAssembly. Zero uploads, zero telemetry, zero accounts.
-          </p>
-        </div>
-
-        <!-- System Status Badge -->
-        <div class="inline-flex items-center gap-2 text-xs text-neutral-300">
-          <span class="relative flex h-2 w-2 shrink-0">
-            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60"></span>
-            <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
-          </span>
-          100% Client-Side Engine Online
+<footer class="bg-[#0E0F10] px-5 pb-6 pt-16 md:px-8 md:pt-20 lg:px-10">
+  <div class="mx-auto w-full max-w-[1180px] border-t border-white/[0.07] pt-14">
+    <div class="grid gap-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.9fr)] lg:gap-16">
+      <div class="max-w-[360px]">
+        <a href="/" class="inline-flex items-center gap-3 text-[18px] font-semibold tracking-[-0.025em] text-white no-underline">
+          <BrandMark class="h-9 w-9 shrink-0" />
+          <span>HateMyPDF</span>
+        </a>
+        <p class="mt-5 text-[13px] leading-6 text-neutral-400">
+          {totalTools} tools for documents, images, code, text, security, numbers and media. Everything runs in your browser tab.
+        </p>
+        <div class="mt-5 inline-flex items-center gap-2 text-[11.5px] text-neutral-500">
+          <ShieldCheck class="h-3.5 w-3.5 text-[#22c55e]" stroke-width={1.8} />
+          <span>Nothing is uploaded. Nothing is stored.</span>
         </div>
       </div>
 
-      <!-- Dashed Line -->
-      <div
-        aria-hidden="true"
-        class="h-px w-full shrink-0"
-        style="background-image:repeating-linear-gradient(90deg, #444 0 5px, transparent 5px 10px);background-size:100% 1px;background-repeat:repeat-x"
-      ></div>
-
-      <!-- Multi-Column Links -->
-      <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 text-xs text-[#E5E5E5]">
-        {navColumns.map((col) => (
-          <div class="flex flex-col gap-3 px-6 sm:px-8 py-6">
-            <div class="text-sm font-semibold text-white">{col.title}</div>
-            <div class="flex flex-col gap-2">
-              {col.links.map((link) => (
-                <a
-                  href={link.href}
-                  class="text-neutral-400 no-underline transition-colors hover:text-[#22c55e]"
-                >
-                  {link.label}
-                </a>
+      <div class="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-4">
+        {columns.map((column) => (
+          <div>
+            <p class="text-[12px] font-medium text-white">{column.title}</p>
+            <nav aria-label={column.title} class="mt-4 flex flex-col gap-2.5">
+              {column.links.map((link) => (
+                <a href={link.href} class="text-[12px] leading-5 text-neutral-400 no-underline transition-colors hover:text-white">{link.label}</a>
               ))}
-            </div>
+            </nav>
           </div>
         ))}
       </div>
+    </div>
 
-      <!-- Bottom Line -->
-      <div
-        aria-hidden="true"
-        class="h-px w-full shrink-0"
-        style="background-image:repeating-linear-gradient(90deg, #444 0 5px, transparent 5px 10px);background-size:100% 1px;background-repeat:repeat-x"
-      ></div>
-
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between px-6 sm:px-8 py-4 text-xs text-neutral-500">
-        <p>&copy; {currentYear} HateMyPDF. All rights reserved.</p>
-        <p class="mt-1 sm:mt-0">Files processed 100% locally in your browser tab.</p>
-      </div>
-    </DashedCard>
+    <div class="mt-14 flex flex-col gap-3 border-t border-white/[0.07] pb-2 pt-6 text-[11px] text-neutral-600 sm:flex-row sm:items-center sm:justify-between">
+      <p>&copy; {currentYear} HateMyPDF. All rights reserved.</p>
+      <p>Local processing only. No accounts, no uploads, no watermarks.</p>
+    </div>
   </div>
 </footer>

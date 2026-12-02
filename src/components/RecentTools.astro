@@ -1,0 +1,29 @@
+---
+import ToolCard from './ToolCard.astro';
+import { getTool } from '../data/tools/index';
+
+const recent = [
+  'photo-editor',
+  'pdf-n-up',
+  'csv-analyzer',
+  'encrypt-file',
+  'markdown-toc',
+  'invoice-generator',
+].map((slug) => getTool(slug)).filter((tool): tool is NonNullable<typeof tool> => Boolean(tool));
+---
+
+<section id="new" class="scroll-mt-[68px] bg-[#0E0F10] px-5 pb-20 md:px-8 md:pb-24 lg:px-10">
+  <div class="mx-auto w-full max-w-[1180px]">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div class="max-w-[560px]">
+        <h2 class="text-[30px] font-semibold leading-[1.06] tracking-[-0.04em] text-white sm:text-[40px]">Recently added.</h2>
+        <p class="mt-4 text-[13.5px] leading-6 text-neutral-400">New ways to work with files, text and data. The same rule applies: everything runs in the tab.</p>
+      </div>
+      <a href="/tools" class="text-[11.5px] font-medium text-neutral-400 no-underline transition-colors hover:text-white">Browse all tools</a>
+    </div>
+
+    <div class="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {recent.map((tool) => <ToolCard tool={tool} />)}
+    </div>
+  </div>
+</section>

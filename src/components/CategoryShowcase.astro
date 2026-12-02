@@ -1,0 +1,60 @@
+---
+import CategoryIcon from './CategoryIcon.astro';
+import { categories } from '../data/categories';
+import { counts, getTool, totalTools } from '../data/tools/index';
+
+const examples: Record<string, string[]> = {
+  pdf: ['compress-pdf', 'merge-pdf'],
+  convert: ['png-to-jpg', 'image-compressor'],
+  dev: ['json-formatter', 'base64-decode'],
+  security: ['aes-encrypt-text', 'jwt-verify'],
+  text: ['word-counter', 'case-converter'],
+  seo: ['open-graph-generator', 'sitemap-generator'],
+  math: ['percentage-calculator', 'loan-calculator'],
+  media: ['audio-converter', 'video-to-gif'],
+  daily: ['qr-code-generator', 'password-generator'],
+};
+---
+
+<section class="bg-[#0E0F10] px-5 py-20 md:px-8 md:py-24 lg:px-10">
+  <div class="mx-auto w-full max-w-[1180px]">
+    <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+      <div>
+        <h2 class="max-w-[650px] text-[32px] font-semibold leading-[1.05] tracking-[-0.045em] text-white sm:text-[44px]">
+          Nine kinds of work.<br class="hidden sm:block" /> One place for it.
+        </h2>
+        <p class="mt-4 max-w-[520px] text-[13.5px] leading-6 text-neutral-400">
+          {totalTools} tools, grouped the way you actually look for them. No endless sidebar, no guesswork.
+        </p>
+      </div>
+      <a href="/tools" class="inline-flex w-fit items-center rounded-lg border border-white/[0.10] bg-white/[0.025] px-4 py-2.5 text-[11.5px] font-medium text-neutral-300 no-underline transition-colors hover:border-white/[0.18] hover:bg-white/[0.05] hover:text-white">
+        Browse the full catalog
+      </a>
+    </div>
+
+    <div class="mt-6 grid grid-cols-2 gap-2.5 sm:mt-10 sm:gap-3 lg:grid-cols-3">
+      {categories.map((category) => (
+        <div class="relative flex flex-col rounded-xl border border-white/[0.07] bg-[#111214] p-3.5 transition-colors hover:border-white/[0.13] sm:p-5">
+          <div class="flex items-start justify-between gap-3">
+            <a href={category.hub} class="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.07] bg-white/[0.025] text-neutral-400 transition-colors duration-200 group-hover:border-[#22c55e]/20 group-hover:bg-[#22c55e]/[0.06] group-hover:text-[#22c55e] sm:h-10 sm:w-10 sm:rounded-xl" aria-label={category.name}>
+              <CategoryIcon id={category.id} class="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
+            </a>
+            <span class="text-[9px] font-medium text-neutral-600 sm:text-[10px]">{counts[category.id] || 0} tools</span>
+          </div>
+
+          <a href={category.hub} class="mt-3.5 text-[13px] font-semibold sm:mt-5 sm:text-[15px] text-white no-underline transition-colors hover:text-[#86efac]">{category.name}</a>
+          <p class="mt-1.5 hidden line-clamp-2 text-[11.5px] leading-5 text-neutral-500 sm:block">{category.desc}</p>
+
+          <div class="mt-4 hidden flex-col gap-1.5 sm:flex">
+            {(examples[category.id] || []).map((slug) => {
+              const tool = getTool(slug);
+              return tool ? (
+                <a href={'/tools/' + tool.slug} class="truncate text-[10.5px] text-neutral-400 no-underline transition-colors hover:text-white">{tool.name}</a>
+              ) : null;
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>

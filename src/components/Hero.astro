@@ -1,34 +1,99 @@
 ---
+import { Boxes, LayoutGrid } from 'lucide-astro';
+import CategoryIcon from './CategoryIcon.astro';
+import { categories } from '../data/categories';
+import { counts, getTool, totalTools } from '../data/tools/index';
+
+const popular = ['compress-pdf', 'merge-pdf', 'png-to-jpg', 'json-formatter', 'word-counter'].map((slug) => getTool(slug)).filter(Boolean);
+const featured = [
+  { slug: 'compress-pdf', copy: 'Shrink a PDF without losing legibility.' },
+  { slug: 'png-to-jpg', copy: 'Convert transparent images cleanly.' },
+  { slug: 'json-formatter', copy: 'Format, validate and minify JSON.' },
+  { slug: 'csv-analyzer', copy: 'Profile columns, types and gaps.' },
+].flatMap((item) => {
+  const tool = getTool(item.slug);
+  return tool ? [{ ...item, tool }] : [];
+});
 ---
 
-<section class="relative min-h-0 pt-24 pb-10 lg:min-h-[calc(100vh-3.5rem)] flex flex-col items-center justify-center px-6 md:pt-28 lg:pb-16 text-center md:px-8 lg:px-12 bg-[#0E0F10]">
-  <div class="mx-auto w-full max-w-4xl flex flex-col items-center justify-center text-center">
-    
-    <!-- Main Headline with Green Accent -->
-    <h1 class="text-4xl font-extrabold tracking-tight text-[#E5E5E5] sm:text-6xl md:text-7xl leading-[1.15]">
-      The ultimate hub for <span class="text-[#22c55e]">file privacy</span>.
+<section class="relative flex min-h-0 flex-col bg-[#0E0F10] px-5 pb-14 pt-24 text-center md:min-h-[100svh] md:items-center md:justify-center md:px-8 md:py-16 lg:px-10">
+  <div class="mx-auto flex w-full max-w-[980px] flex-col items-center">
+    <h1 class="max-w-[900px] text-[42px] font-semibold leading-[1.03] tracking-[-0.05em] text-white sm:text-[58px] md:text-[66px]">
+      The ultimate hub for <span class="text-[#22c55e]">file privacy.</span>
     </h1>
-
-    <!-- Subtitle -->
-    <p class="mt-6 max-w-2xl text-base leading-relaxed text-neutral-400 sm:text-lg">
-      Convert, edit, and format files directly inside your browser tab. 100% client-side WebAssembly processing. Zero uploads, zero login required.
+    <p class="mt-5 max-w-[620px] text-[14px] leading-7 text-neutral-400 sm:text-[15px]">
+      {totalTools} tools for PDFs, images, code, text, security, numbers and media. They run in your browser, so your files never leave this tab.
     </p>
-
-    <!-- CTA Buttons (No animation) -->
-    <div class="mt-8 flex flex-wrap items-center justify-center gap-4">
-      <a
-        href="/tools"
-        class="inline-flex h-10 items-center justify-center rounded-md bg-[#0d6e38] px-6 text-sm font-semibold text-white no-underline border border-[#168a4a]"
-      >
-        Browse Tools &rarr;
+    <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
+      <a href="/tools" class="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#22c55e] px-5 text-[12.5px] font-semibold text-[#06130a] no-underline transition-colors hover:bg-[#4ade80]">
+        <Boxes class="h-4 w-4" stroke-width={1.9} />
+        <span>Browse tools</span>
       </a>
-      <a
-        href="#how-it-works"
-        class="inline-flex h-10 items-center justify-center rounded-md border border-[#3a3a3b] bg-transparent px-6 text-sm font-medium text-[#E5E5E5] no-underline"
-      >
-        How It Works
+      <a href="#tools" class="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-white/[0.12] bg-transparent px-5 text-[12.5px] font-medium text-neutral-200 no-underline transition-colors hover:border-white/[0.2] hover:bg-white/[0.04] hover:text-white">
+        <LayoutGrid class="h-4 w-4" stroke-width={1.9} />
+        <span>Browse categories</span>
       </a>
     </div>
+    <div class="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11.5px] text-neutral-500">
+      <span>Popular:</span>
+      {popular.map((tool, index) => (
+        <a href={'/tools/' + tool.slug} class={'text-neutral-400 no-underline transition-colors hover:text-white' + (index > 2 ? ' hidden sm:inline' : '')}>{tool.name}</a>
+      ))}
+    </div>
+    <p class="mt-4 text-[10.5px] text-neutral-500">No uploads. No accounts. No watermarks.</p>
+  </div>
 
+  <div class="mx-auto mt-9 w-full max-w-[1040px] text-left sm:mt-10">
+    <div class="overflow-hidden rounded-xl border border-white/[0.08] bg-[#111214]">
+      <div class="flex items-center justify-between gap-4 border-b border-white/[0.06] px-4 py-2.5">
+        <div class="flex items-center gap-2 text-[10.5px] text-neutral-500">
+          <Boxes class="h-3.5 w-3.5" stroke-width={1.9} />
+          <span>Local workspace</span>
+        </div>
+        <span class="text-[10.5px] text-neutral-600">Nothing leaves this tab</span>
+      </div>
+      <div class="grid md:grid-cols-[190px_1fr]">
+        <aside class="hidden border-r border-white/[0.06] p-2 md:block">
+          <a href="/tools" class="flex items-center gap-2.5 rounded-md bg-white/[0.05] px-2.5 py-2 text-[11px] font-medium text-white no-underline">
+            <Boxes class="h-3.5 w-3.5 text-[#22c55e]" stroke-width={1.9} />
+            <span class="min-w-0 flex-1">All tools</span>
+            <span class="text-[10px] text-neutral-500">{totalTools}</span>
+          </a>
+          <div class="mt-1 flex flex-col">
+            {categories.map((category) => (
+              <a href={category.hub} class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[11px] text-neutral-400 no-underline transition-colors hover:bg-white/[0.04] hover:text-white">
+                <CategoryIcon id={category.id} class="h-3.5 w-3.5 shrink-0 text-neutral-500" />
+                <span class="min-w-0 flex-1 truncate">{category.name}</span>
+                <span class="text-[10px] text-neutral-600">{counts[category.id] || 0}</span>
+              </a>
+            ))}
+          </div>
+        </aside>
+        <div class="p-4 sm:p-5">
+          <div class="flex items-end justify-between gap-4">
+            <div>
+              <p class="text-[13px] font-semibold text-white">Start here</p>
+              <p class="mt-1 text-[11px] text-neutral-500">A few tools people reach for first.</p>
+            </div>
+            <a href="/tools" class="shrink-0 text-[10.5px] font-medium text-neutral-400 no-underline transition-colors hover:text-white">All {totalTools} tools</a>
+          </div>
+          <div class="mt-4 grid gap-2 sm:grid-cols-2">
+            {featured.map(({ tool, copy }) => (
+              <a href={'/tools/' + tool.slug} class="group rounded-lg border border-white/[0.07] bg-[#0E0F10] px-3.5 py-3 no-underline transition-colors hover:border-white/[0.14]">
+                <div class="flex items-center gap-2">
+                  <CategoryIcon id={tool.category} class="h-3.5 w-3.5 text-neutral-500 transition-colors group-hover:text-[#22c55e]" />
+                  <span class="text-[11.5px] font-medium text-neutral-200 transition-colors group-hover:text-white">{tool.name}</span>
+                </div>
+                <p class="mt-1.5 text-[10.5px] leading-4 text-neutral-500">{copy}</p>
+              </a>
+            ))}
+          </div>
+          <div class="mt-3 flex items-center justify-between gap-4 border-t border-white/[0.06] pt-3 text-[10px] text-neutral-600">
+            <span>Files are processed in memory.</span>
+            <span>No uploads</span>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </section>

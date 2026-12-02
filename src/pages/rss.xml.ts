@@ -4,7 +4,7 @@ import { getPublishedPosts } from '../utils/blog';
 
 export async function GET(context: APIContext) {
   const posts = await getPublishedPosts();
-  const site = context.site ? context.site.origin : 'https://hatemypdf.com';
+  const site = context.site ? context.site.origin : 'https://pdf.rahulxdevv.com';
 
   return rss({
     title: 'HateMyPDF Blog',

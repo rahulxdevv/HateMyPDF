@@ -11,7 +11,7 @@ One of the most frustrating experiences in digital document management is mergin
 
 To most users, this size expansion feels completely random. However, PDF file size bloat is governed by precise mathematical and architectural factors within the PDF (ISO 32000) binary specification. 
 
-In this 2,100+ word technical deep dive, we analyze the root causes of PDF file size expansion during merge, conversion, and editing workflows. We deconstruct font subset duplication, uncompressed stream dictionaries, color space transformations, vector rasterization traps, and incremental revision logs—and demonstrate how to compact PDFs 100% in your web browser using WebAssembly stream optimization.
+In this 2,100+ word technical deep dive, we analyze the root causes of PDF file size expansion during merge, conversion, and editing workflows. We deconstruct font subset duplication, uncompressed stream dictionaries, color space transformations, vector rasterization traps, and incremental revision logs—and show how to compact PDFs in your browser without uploading them.
 
 ---
 
@@ -73,7 +73,7 @@ Unoptimized Merge Pipeline (File Inflation):
   │
   └── Output: 3x Font Objects embedded (75 KB font overhead for 3 pages!)
 
-Optimized WebAssembly Merge Pipeline (Compact):
+Merge pipeline with font-subset deduplication (Compact):
 [Page 1 + Inter Subset 1] + [Page 2 + Inter Subset 2] + [Page 3 + Inter Subset 3]
   │
   ├── 1. Parse CFF / CMap Glyph Tables
@@ -174,33 +174,33 @@ If a PDF file size inflates unexpectedly, check the following structural paramet
 
 ---
 
-## 7. How HateMyPDF Compacts PDFs 100% Client-Side
+## 7. How HateMyPDF Compresses PDFs in the Browser
 
-Traditional online PDF compressors require uploading your confidential legal documents, bank statements, and tax forms to third-party cloud servers. This exposes sensitive data to network security risks and privacy violations.
+Traditional online PDF compressors ask you to upload confidential legal documents, bank statements and tax forms to a third-party server. A local compressor avoids that upload step.
 
-At **HateMyPDF**, we engineered a **100% Client-Side PDF Optimization Engine** using WebAssembly:
+At **HateMyPDF**, the PDF compressor runs inside the tab with `pdf-lib`:
 
 ```
-[Your Browser Local RAM]
+[Your browser memory]
   │
-  ├── 1. PDF loaded into Web Worker memory tab
-  ├── 2. QPDF / Poppler WASM engine parses object tree
-  ├── 3. Garbage Collects Orphaned Objects & Incremental Logs
-  ├── 4. Deduplicates Font Subsets & Re-encodes JPEG Streams
-  └── 5. Generates compact PDF Blob directly to disk (Zero Uploads!)
+  ├── 1. File is read with the browser file picker
+  ├── 2. Light / Balanced: metadata is cleared and the document is re-saved
+  ├── 3. Balanced also flattens form fields
+  ├── 4. Strong: each page is rendered to canvas and rebuilt as a JPEG
+  └── 5. A new PDF Blob is offered as a download
 ```
 
-### What Our Client-Side Engine Does Automatically:
-1. **Garbage Collection**: Scans the document object graph, identifying and purging all orphaned objects and legacy revision logs.
-2. **Font Deduplication**: Merges duplicate font subsets across merged documents into unified character maps.
-3. **Stream Re-compression**: Re-encodes image streams using optimized lossy `DCTDecode` compression while keeping vector text sharp.
-4. **Clean Cross-Reference Rebuilding**: Generates a fresh, compact `xref` table from byte offset 0.
+### What Each Mode Actually Does:
+1. **Light**: rewrites the document and removes title, author, subject and keyword metadata. It will not shrink an already lean file.
+2. **Balanced**: does the same and flattens form fields. Useful when a form's structure is adding overhead.
+3. **Strong**: rasterises every page at the chosen DPI and JPEG quality. This can shrink image-heavy scans, but it removes selectable text and can make a text-only PDF larger.
+4. **No magic deduplication**: the compressor does not merge font subsets across documents or promise a fixed percentage saving. If the result is larger, the result screen says so.
 
 ---
 
 ## 8. Experience Private In-Browser PDF Processing
 
-Try our free client-side PDF tools right now with 100% privacy guaranteed:
+Try the browser-side PDF tools:
 
 - [Compress PDF](/tools/compress-pdf) - Shrink PDF file size locally in your browser.
 - [Merge PDF](/tools/merge-pdf) - Combine PDFs with automatic font subset deduplication.

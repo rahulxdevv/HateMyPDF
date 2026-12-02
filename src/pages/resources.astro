@@ -1,0 +1,173 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { Plus } from 'lucide-astro';
+import { totalTools } from '../data/tools/index';
+
+const updated = 'December 2026';
+
+const quickLinks = [
+  { title: 'About HateMyPDF', href: '/about', desc: 'Why the site exists and how the browser-first approach works.' },
+  { title: 'Guides', href: '/blog', desc: 'Practical walkthroughs for PDFs, images, files and browser processing.' },
+  { title: 'Privacy policy', href: '/privacy', desc: 'What is processed locally, what analytics sees and what is never stored.' },
+  { title: 'Terms of service', href: '/terms', desc: 'The rules for using the tools and the files you bring to them.' },
+  { title: 'Sitemap', href: '/sitemap.xml', desc: 'Every public page and tool route in one XML file.' },
+  { title: 'Contact', href: 'mailto:support@pdf.rahulxdevv.com', desc: 'Report a broken tool, a bad result or a privacy concern.' },
+];
+
+const networkTools = [
+  { name: 'IP lookup', detail: 'Sends the IP address you enter to a public lookup service.' },
+  { name: 'DNS lookup', detail: 'Queries public DNS records for the domain you enter.' },
+  { name: 'WHOIS lookup', detail: 'Requests public registration data for the domain you enter.' },
+  { name: 'Internet speed test', detail: 'Downloads a test payload to measure the current connection.' },
+];
+
+const faqs = [
+  {
+    q: 'Does HateMyPDF upload my files?',
+    a: 'No. PDF, image, text, developer, security, math and media tools open the file with browser APIs and process it in the tab. There is no upload endpoint, cloud fallback or storage bucket.',
+  },
+  {
+    q: 'Which tools use the network?',
+    a: 'Four lookup tools do: IP lookup, DNS lookup, WHOIS lookup and the internet speed test. They send the address or domain you enter directly to a public service. Every other tool runs locally.',
+  },
+  {
+    q: 'Is HateMyPDF free?',
+    a: 'Yes. All ' + totalTools + ' tools are free to use without an account, a trial counter, a watermark or a paid export. The site is supported by analytics and advertising only where disclosed in the privacy policy.',
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'AboutPage',
+    name: 'HateMyPDF site resources',
+    description: 'Site information, privacy details, search files and contact options for HateMyPDF.',
+    url: 'https://pdf.rahulxdevv.com/resources',
+    mainEntity: {
+      '@type': 'Organization',
+      name: 'HateMyPDF',
+      url: 'https://pdf.rahulxdevv.com',
+      email: 'support@pdf.rahulxdevv.com',
+      description: 'Browser-based file tools with no uploads, accounts or watermarks.',
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.q,
+      acceptedAnswer: { '@type': 'Answer', text: faq.a },
+    })),
+  },
+];
+---
+
+<Layout
+  title="Resources - HateMyPDF"
+  description="Site information for HateMyPDF: how the browser tools work, privacy details, network limits, sitemap, robots.txt, llms.txt and contact options."
+  canonicalUrl="https://pdf.rahulxdevv.com/resources"
+  jsonLd={jsonLd}
+>
+  <Header />
+  <main class="min-h-screen bg-[#0E0F10] px-5 pb-24 pt-[104px] text-[#E5E5E5] md:px-8 md:pt-[120px] lg:px-10">
+    <div class="mx-auto w-full max-w-[1080px]">
+      <div class="border-b border-white/[0.07] pb-10">
+        <h1 class="max-w-3xl text-[36px] font-semibold leading-[1.04] tracking-[-0.045em] text-white sm:text-[48px] md:text-[56px]">
+          The site, <span class="text-[#22c55e]">explained.</span>
+        </h1>
+        <p class="mt-4 max-w-2xl text-[13px] leading-6 text-neutral-400 sm:text-[14px]">
+          How HateMyPDF handles files, what it publishes for search engines and AI assistants, and where to find the policy pages. Last reviewed {updated}.
+        </p>
+      </div>
+
+      <div class="mt-10 grid gap-x-10 gap-y-7 sm:grid-cols-2">
+        {quickLinks.map((link) => (
+          <a href={link.href} class="group block border-t border-white/[0.07] pt-4 no-underline">
+            <span class="text-[13px] font-medium text-white transition-colors group-hover:text-[#4ade80]">{link.title}</span>
+            <span class="mt-1.5 block max-w-sm text-[12px] leading-5 text-neutral-400">{link.desc}</span>
+          </a>
+        ))}
+      </div>
+
+      <section id="about" class="mt-16 grid gap-6 border-t border-white/[0.07] pt-10 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-16">
+        <h2 class="text-[22px] font-semibold leading-tight tracking-[-0.035em] text-white sm:text-[26px]">What HateMyPDF is</h2>
+        <div class="max-w-2xl space-y-4 text-[13px] leading-7 text-neutral-300">
+          <p>HateMyPDF is a browser-based file toolbox. {totalTools} tools handle PDFs, images, developer chores, security, text, SEO checks, numbers and media without sending the file to a server.</p>
+          <p>The product is built for the ordinary case: a document needs compressing, an image needs converting, or a block of text needs cleaning up. Open the tool, choose the file, get the result. No account, watermark or upload queue stands between those steps.</p>
+        </div>
+      </section>
+
+      <section id="how-it-works" class="mt-14 grid gap-6 border-t border-white/[0.07] pt-10 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-16">
+        <h2 class="text-[22px] font-semibold leading-tight tracking-[-0.035em] text-white sm:text-[26px]">How the tools work</h2>
+        <div class="max-w-2xl space-y-5 text-[13px] leading-7 text-neutral-300">
+          <p>File tools read the file with browser APIs and keep it in memory while the tab is open. PDF work uses pdf-lib and pdf.js; image work uses canvas, WebAssembly codecs and the browser's own decoders. Heavy libraries load only when a tool needs them. Encryption and key generation use the browser's Web Crypto API, so passwords and secrets stay in memory too.</p>
+          <p>Closing or refreshing the tab releases the file and the result. Nothing is written to a server, and there is no cloud fallback if a file is too large for the device.</p>
+          <p>The <a href="/tools/pdf-text-editor" class="text-[#22c55e] no-underline hover:text-[#4ade80]">PDF text editor</a> and the <a href="/tools/paste-to-file" class="text-[#22c55e] no-underline hover:text-[#4ade80]">paste to file</a> tool follow the same rule: the output is assembled in the tab and downloaded directly.</p>
+        </div>
+      </section>
+
+      <section id="limits" class="mt-14 grid gap-6 border-t border-white/[0.07] pt-10 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-16">
+        <h2 class="text-[22px] font-semibold leading-tight tracking-[-0.035em] text-white sm:text-[26px]">Limits and network tools</h2>
+        <div class="max-w-2xl space-y-5 text-[13px] leading-7 text-neutral-300">
+          <p>Files are capped at 400 MB. Browser memory and the device you are using are the practical limits. Very large or heavily compressed PDFs may take longer to open than the file size suggests.</p>
+          <p>Four lookup tools need a public service. They send the query directly from your browser and do not include a file:</p>
+          <div class="border-t border-white/[0.07]">
+            {networkTools.map((tool) => (
+              <div class="flex flex-col gap-1 border-b border-white/[0.07] py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+                <span class="text-[12.5px] font-medium text-white">{tool.name}</span>
+                <span class="max-w-md text-[11.5px] leading-5 text-neutral-500 sm:text-right">{tool.detail}</span>
+              </div>
+            ))}
+          </div>
+          <p>SSL certificate decoding and meta tag analysis read text you paste and do not make a lookup request.</p>
+        </div>
+      </section>
+
+      <section id="search-ai" class="mt-14 grid gap-6 border-t border-white/[0.07] pt-10 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-16">
+        <h2 class="text-[22px] font-semibold leading-tight tracking-[-0.035em] text-white sm:text-[26px]">For search engines and AI assistants</h2>
+        <div class="max-w-2xl space-y-5 text-[13px] leading-7 text-neutral-300">
+          <p>Search engines and AI assistants read the same public pages people do. There is no separate AI version of the site, no hidden text and no doorway pages. Tool pages are ordinary HTML with a name, description, category and visible instructions.</p>
+          <p>The canonical domain is <span class="text-white">pdf.rahulxdevv.com</span>. Every public page has one canonical URL. The site publishes a sitemap, robots.txt, RSS feed and an llms.txt file so crawlers and assistants can find the same material without guessing.</p>
+          <div class="grid gap-x-10 gap-y-4 pt-2 sm:grid-cols-2">
+            <a href="/sitemap.xml" class="border-t border-white/[0.07] pt-3 no-underline">
+              <span class="block text-[12.5px] font-medium text-white">Sitemap</span>
+              <span class="mt-1 block text-[11.5px] leading-5 text-neutral-500">All public routes with last-modified dates.</span>
+            </a>
+            <a href="/robots.txt" class="border-t border-white/[0.07] pt-3 no-underline">
+              <span class="block text-[12.5px] font-medium text-white">Robots.txt</span>
+              <span class="mt-1 block text-[11.5px] leading-5 text-neutral-500">Crawl rules and the sitemap location.</span>
+            </a>
+            <a href="/llms.txt" class="border-t border-white/[0.07] pt-3 no-underline">
+              <span class="block text-[12.5px] font-medium text-white">llms.txt</span>
+              <span class="mt-1 block text-[11.5px] leading-5 text-neutral-500">A plain-text overview for assistants.</span>
+            </a>
+            <a href="/rss.xml" class="border-t border-white/[0.07] pt-3 no-underline">
+              <span class="block text-[12.5px] font-medium text-white">RSS feed</span>
+              <span class="mt-1 block text-[11.5px] leading-5 text-neutral-500">New and updated guides.</span>
+            </a>
+          </div>
+          <p class="text-[12px] leading-6 text-neutral-500">When citing a tool, use the canonical URL and the page title. For example: HateMyPDF, "PDF Text Editor", https://pdf.rahulxdevv.com/tools/pdf-text-editor.</p>
+        </div>
+      </section>
+
+      <section id="questions" class="mt-14 border-t border-white/[0.07] pt-10">
+        <h2 class="text-[22px] font-semibold leading-tight tracking-[-0.035em] text-white sm:text-[26px]">Common questions</h2>
+        <div class="mt-6 max-w-2xl border-t border-white/[0.07]">
+          {faqs.map((faq) => (
+            <details class="group border-b border-white/[0.07]">
+              <summary class="flex cursor-pointer list-none items-start justify-between gap-6 py-4 [&::-webkit-details-marker]:hidden">
+                <span class="text-[13px] font-medium text-white">{faq.q}</span>
+                <Plus class="mt-0.5 h-4 w-4 shrink-0 text-neutral-500 transition-transform group-open:rotate-45" stroke-width={1.8} />
+              </summary>
+              <p class="max-w-xl pb-5 text-[12.5px] leading-6 text-neutral-400">{faq.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+    </div>
+  </main>
+  <Footer />
+</Layout>

@@ -34,4 +34,5 @@ Thumbs.db
 # Local temp & scratch
 scratch/
 tmp/
+.screens/
 *.tmp

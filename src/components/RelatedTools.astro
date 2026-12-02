@@ -1,33 +1,30 @@
 ---
-import DashedCard from './DashedCard.astro';
+import { getTool, featuredTools } from '../data/tools/index';
+import type { Tool } from '../lib/tools/types';
 
 export interface Props {
-  currentCategory?: string;
+  slugs?: string[];
+  limit?: number;
 }
 
-const { currentCategory = 'pdf' } = Astro.props;
-
-const relatedTools = [
-  { name: 'Compress PDF', slug: 'compress-pdf', category: 'pdf', desc: 'Reduce PDF file size locally in your browser.' },
-  { name: 'Merge PDF', slug: 'merge-pdf', category: 'pdf', desc: 'Combine multiple PDFs into a single file.' },
-  { name: 'JPG to PNG', slug: 'jpg-to-png', category: 'convert', desc: 'Convert JPEG images to transparent PNG.' },
-  { name: 'JSON Formatter', slug: 'json-formatter', category: 'dev', desc: 'Format and validate JSON payloads.' },
-];
+const { slugs = [], limit = 4 } = Astro.props;
+const picked: Tool[] = slugs.map((slug) => getTool(slug)).filter((tool): tool is Tool => Boolean(tool));
+const list = (picked.length ? picked : featuredTools).slice(0, limit);
 ---
 
-<section class="mt-12 border-t border-[#3a3a3b] pt-8">
-  <h3 class="text-lg font-bold text-white mb-4">Related Privacy-First Tools</h3>
-  <div class="grid gap-4 sm:grid-cols-2">
-    {relatedTools.map((tool) => (
-      <DashedCard class="p-4 bg-[#0E0F10]">
-        <a href={`/tools/${tool.slug}`} class="no-underline text-inherit block">
-          <div class="flex items-center justify-between">
-            <h4 class="text-sm font-bold text-white hover:text-[#22c55e]">{tool.name}</h4>
-            <span class="text-xs text-[#22c55e] font-mono">&rarr;</span>
-          </div>
-          <p class="mt-1 text-xs text-neutral-400">{tool.desc}</p>
+{list.length > 0 && (
+  <section class="border-t border-white/[0.07] pt-10">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <h2 class="text-xl font-semibold text-white">Tools mentioned here</h2>
+      <a href="/tools" class="text-[12px] font-medium text-neutral-400 no-underline transition-colors hover:text-white">All tools</a>
+    </div>
+    <div class="mt-5 grid gap-3 sm:grid-cols-2">
+      {list.map((tool) => (
+        <a href={'/tools/' + tool.slug} class="rounded-xl border border-white/[0.07] bg-[#111214] p-4 no-underline transition-colors hover:border-white/[0.14] hover:bg-[#151619]">
+          <span class="block text-[13px] font-semibold text-white">{tool.name}</span>
+          <span class="mt-1 block line-clamp-2 text-[11.5px] leading-5 text-neutral-400">{tool.desc}</span>
         </a>
-      </DashedCard>
-    ))}
-  </div>
-</section>
+      ))}
+    </div>
+  </section>
+)}

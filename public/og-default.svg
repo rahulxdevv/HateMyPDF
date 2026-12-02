@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#0E0F10"/>
+  <g font-family="Geist, Arial, Helvetica, sans-serif">
+    
+  <g transform="translate(84 84) scale(2.7)">
+    <path d="M12 5.5h10.2L31 13.6v15.4a4.5 4.5 0 0 1-4.5 4.5H12a4 4 0 0 1-4-4V9.5a4 4 0 0 1 4-4Z" stroke="#22c55e" stroke-width="2.1" stroke-linejoin="round" fill="none"></path>
+    <path d="M21.75 6v6.6a1.4 1.4 0 0 0 1.4 1.4h6.6" stroke="#22c55e" stroke-width="2.1" stroke-linejoin="round" fill="none"></path>
+    <path d="M14.5 20.5h8.5M14.5 25h5.5" stroke="#86efac" stroke-width="1.9" stroke-linecap="round"></path>
+    <circle cx="30" cy="29.5" r="7" fill="#22c55e"></circle>
+    <path d="m26.8 29.6 2 2 3.9-4.1" stroke="#06130a" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
+  </g>
+    <text x="218" y="142" fill="#ffffff" font-size="42" font-weight="600" letter-spacing="-1">HateMyPDF</text>
+    <text x="84" y="336" fill="#ffffff" font-size="72" font-weight="600" letter-spacing="-3">The ultimate hub for</text>
+    <text x="84" y="414" fill="#22c55e" font-size="72" font-weight="600" letter-spacing="-3">file privacy.</text>
+    <text x="84" y="512" fill="#a3a3a3" font-size="25">PDF, image, developer, text and media tools that run in your browser.</text>
+    <text x="84" y="562" fill="#737373" font-size="22">pdf.rahulxdevv.com</text>
+  </g>
+  <rect x="84" y="590" width="1032" height="1" fill="#ffffff" fill-opacity="0.08"/>
+</svg>

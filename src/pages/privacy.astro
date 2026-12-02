@@ -2,127 +2,127 @@
 import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import PillBadge from '../components/PillBadge.astro';
-import DashedCard from '../components/DashedCard.astro';
-import CtaBanner from '../components/CtaBanner.astro';
-import { ShieldCheck, Lock, EyeOff, ServerOff, Cookie, Cpu, RefreshCw } from 'lucide-astro';
+import { EyeOff, ServerOff, Cpu } from 'lucide-astro';
+
+const summaries = [
+  { title: 'No file uploads', desc: 'File tools never send the file to a server. There is no upload endpoint.', icon: ServerOff },
+  { title: 'Runs on your device', desc: 'Processing uses browser APIs on your own hardware, with no server fallback.', icon: Cpu },
+  { title: 'No file contents logged', desc: 'We do not inspect, store or transmit file names, file contents or text you enter.', icon: EyeOff },
+];
+
+const sections = [
+  {
+    id: 'file-processing',
+    title: 'File processing',
+    body: [
+      'File tools read the file you choose with browser APIs and process it in memory in this tab. The file is not posted to a server, placed in a queue or kept in cloud storage. There is no server-side fallback if a file fails.',
+      'Each file is capped at 400 MB. Browser memory and the device you are using are the practical limits. Closing or refreshing the tab releases the memory used by the file and the result.',
+    ],
+    note: '',
+  },
+  {
+    id: 'lookup-tools',
+    title: 'Lookup tools',
+    body: [
+      'Four tools need a public service: IP lookup, DNS lookup, WHOIS lookup and the internet speed test. They make a request directly from your browser to a third-party service. The request contains the domain or IP address you enter, or a speed test download request. It does not contain a file.',
+      'As with any direct request, that service can see your IP address and the query. Read the service\'s own policy before using these tools on sensitive domains. All other tools, including SSL certificate decoding and meta tag analysis, run on text you paste and do not make a lookup request.',
+    ],
+    note: '',
+  },
+  {
+    id: 'analytics',
+    title: 'Analytics and cookies',
+    body: [
+      'The site loads a Google Analytics page-view tag. It can see the page URL, your browser and device information, and standard request metadata. It does not receive file names, file contents, or text you type into a tool. The tag may set cookies used to distinguish visits.',
+      'We do not run advertising pixels, sell data or build profiles of tool inputs. If you block analytics in your browser, the tools continue to work.',
+    ],
+    note: '',
+  },
+  {
+    id: 'accounts',
+    title: 'Accounts and local storage',
+    body: [
+      'There are no accounts, logins or email signups. The tools do not write file contents to local storage. Your browser may cache the page and its scripts so a return visit loads faster; clearing site data removes that cache.',
+    ],
+    note: '',
+  },
+  {
+    id: 'retention',
+    title: 'Retention',
+    body: [
+      'File data and results exist only in this tab\'s memory and in temporary object URLs made for previews and downloads. Navigating away, refreshing or closing the tab frees them. Download anything you want to keep before leaving.',
+    ],
+    note: '',
+  },
+  {
+    id: 'contact',
+    title: 'Contact',
+    body: [
+      'Questions about this policy or a tool\'s behaviour can go to the address below. We read every message, though a reply can take a few days.',
+    ],
+    note: '',
+  },
+];
 ---
 
 <Layout
   title="Privacy Policy - HateMyPDF"
-  description="Strict zero-upload privacy policy. Process PDFs, convert images, format code, and compute data 100% locally in your browser with zero data retention."
+  description="How HateMyPDF processes files locally in your browser, which lookup tools contact public services, and what analytics the site uses."
 >
   <Header />
-  <main class="min-h-screen bg-[#0E0F10] px-6 pt-24 md:pt-28 pb-24 md:px-8 lg:px-12 text-[#E5E5E5]">
-    <div class="mx-auto w-full max-w-4xl">
-      <div class="flex flex-col items-center text-center">
-        <PillBadge label="PRIVACY FIRST" />
-        <h1 class="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-4xl md:text-5xl">
+  <main class="min-h-screen bg-[#0E0F10] px-5 pb-24 pt-[104px] text-[#E5E5E5] md:px-8 md:pt-[120px] lg:px-10">
+    <div class="mx-auto grid w-full max-w-[1080px] gap-10 lg:grid-cols-[220px_1fr] lg:gap-16">
+      <aside class="lg:sticky lg:top-28 lg:self-start">
+        <h1 class="text-[32px] font-semibold leading-[1.05] tracking-[-0.04em] text-white sm:text-[38px]">
           Privacy <span class="text-[#22c55e]">Policy</span>
         </h1>
-        <p class="mt-3 text-sm text-neutral-400 max-w-xl leading-relaxed">
-          Comprehensive breakdown of our client-side architecture, zero-data collection guarantee, and browser security standards.
+        <p class="mt-4 text-[12px] leading-5 text-neutral-400">
+          What happens to a file, what happens to a domain lookup, and what the analytics tag can see.
         </p>
-        <p class="mt-2 text-xs font-mono text-neutral-500">Effective Date: August 1, 2026 • Version 2.4</p>
-      </div>
+        <p class="mt-4 text-[10.5px] text-neutral-600">Effective December 1, 2026. Version 3.0.</p>
 
-      <!-- Core Highlights -->
-      <div class="mt-10 grid gap-4 sm:grid-cols-3">
-        <DashedCard class="p-5 bg-[#0E0F10]">
-          <div class="flex items-center gap-2 text-white font-bold text-sm mb-1.5">
-            <ServerOff class="w-4 h-4 text-[#22c55e]" />
-            <span>Zero Server Uploads</span>
-          </div>
-          <p class="text-xs text-neutral-400 leading-relaxed">Your files never leave your computer or transmit across external networks.</p>
-        </DashedCard>
-        <DashedCard class="p-5 bg-[#0E0F10]">
-          <div class="flex items-center gap-2 text-white font-bold text-sm mb-1.5">
-            <Cpu class="w-4 h-4 text-[#22c55e]" />
-            <span>100% Local RAM Execution</span>
-          </div>
-          <p class="text-xs text-neutral-400 leading-relaxed">Processing runs on your device CPU/GPU via WebAssembly and Web Workers.</p>
-        </DashedCard>
-        <DashedCard class="p-5 bg-[#0E0F10]">
-          <div class="flex items-center gap-2 text-white font-bold text-sm mb-1.5">
-            <Cookie class="w-4 h-4 text-[#22c55e]" />
-            <span>Cookie-Free Tracking</span>
-          </div>
-          <p class="text-xs text-neutral-400 leading-relaxed">No tracking cookies, no cross-site profiling, and no advertising scripts.</p>
-        </DashedCard>
-      </div>
+        <nav class="mt-8 hidden border-t border-white/[0.07] pt-4 lg:block" aria-label="On this page">
+          <p class="text-[10.5px] font-medium text-neutral-600">On this page</p>
+          <ul class="mt-3 space-y-2">
+            {sections.map((section) => (
+              <li>
+                <a href={'#' + section.id} class="text-[11px] text-neutral-500 no-underline transition-colors hover:text-white">{section.title}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-      <DashedCard class="mt-8 p-6 sm:p-10 bg-[#0E0F10]">
-        <div class="space-y-8 text-sm text-neutral-300 leading-relaxed">
-          <div>
-            <h2 class="text-lg font-bold text-white flex items-center gap-2 mb-2">
-              <span class="text-[#22c55e]">1.</span> Client-Side WebAssembly Architecture
-            </h2>
-            <p>
-              At <strong>HateMyPDF</strong>, privacy is engineered into our technical foundation rather than added as a policy promise. Every PDF tool, image format converter, developer utility, text processor, and calculator operates 100% locally within your web browser using modern WebAssembly (WASM), HTML5 Canvas, and Web Worker threads.
-            </p>
-            <p class="mt-2">
-              When you select or drop a file into any tool, your browser loads that file directly into local device RAM. Processing takes place locally on your hardware. You can verify this anytime by disconnecting your internet connection or inspecting your browser's Developer Tools Network Tab during file execution.
-            </p>
-          </div>
+        <a href="mailto:privacy@pdf.rahulxdevv.com" class="mt-6 hidden text-[11px] text-[#22c55e] no-underline underline-offset-4 hover:underline lg:inline-flex">privacy@pdf.rahulxdevv.com</a>
+      </aside>
 
-          <div class="border-t border-[#3a3a3b] pt-6">
-            <h2 class="text-lg font-bold text-white flex items-center gap-2 mb-2">
-              <span class="text-[#22c55e]">2.</span> Zero Data Retention & Immediate RAM Purging
-            </h2>
-            <p>
-              Because HateMyPDF does not utilize server upload endpoints for file processing:
-            </p>
-            <ul class="mt-2.5 list-disc list-inside space-y-1.5 text-xs sm:text-sm text-neutral-400">
-              <li>We never store, inspect, view, or retain copies of your documents, images, or code.</li>
-              <li>Your document contents, text inputs, and processed files exist exclusively in transient RAM.</li>
-              <li>Once you navigate away, refresh, or close your browser tab, all transient file memory is instantly freed by your operating system's garbage collector.</li>
-            </ul>
-          </div>
-
-          <div class="border-t border-[#3a3a3b] pt-6">
-            <h2 class="text-lg font-bold text-white flex items-center gap-2 mb-2">
-              <span class="text-[#22c55e]">3.</span> Cookies, Analytics, & Network Privacy
-            </h2>
-            <p>
-              We maintain a strict cookie-free experience. We do not place tracking cookies, advertising identifiers, or invasive user fingerprinting scripts on your browser.
-            </p>
-            <p class="mt-2 text-neutral-400">
-              We monitor anonymous static page request counts (such as aggregate pageview counts) solely to evaluate CDN bandwidth capacity and server infrastructure health. These static request logs contain zero personal information, file details, or user content payloads.
-            </p>
-          </div>
-
-          <div class="border-t border-[#3a3a3b] pt-6">
-            <h2 class="text-lg font-bold text-white flex items-center gap-2 mb-2">
-              <span class="text-[#22c55e]">4.</span> Local Browser Storage & Preferences
-            </h2>
-            <p>
-              Some tools may utilize standard HTML5 <code class="text-[#22c55e] font-mono">localStorage</code> or <code class="text-[#22c55e] font-mono">sessionStorage</code> solely to save non-sensitive local user interface preferences (such as dark mode state or password generator rules). This data resides entirely on your device and can be cleared at any time in your browser settings.
-            </p>
-          </div>
-
-          <div class="border-t border-[#3a3a3b] pt-6">
-            <h2 class="text-lg font-bold text-white flex items-center gap-2 mb-2">
-              <span class="text-[#22c55e]">5.</span> Children's Online Privacy & Compliance
-            </h2>
-            <p>
-              HateMyPDF is suitable for users of all ages. Because we do not collect personal identification information, email addresses, or user files, our platform fully complies with international digital privacy regulations including GDPR, CCPA, and COPPA.
-            </p>
-          </div>
-
-          <div class="border-t border-[#3a3a3b] pt-6">
-            <h2 class="text-lg font-bold text-white flex items-center gap-2 mb-2">
-              <span class="text-[#22c55e]">6.</span> Contact & Verification
-            </h2>
-            <p>
-              If you have questions regarding our privacy architecture or wish to audit our client-side processing mechanisms, feel free to inspect our open web assets or reach out to our team at <a href="mailto:privacy@hatemypdf.com" class="text-[#22c55e] hover:underline">privacy@hatemypdf.com</a>.
-            </p>
-          </div>
+      <div>
+        <div class="grid gap-3 sm:grid-cols-3">
+          {summaries.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div class="rounded-xl border border-white/[0.07] bg-[#111214] p-4">
+                <Icon class="h-4 w-4 text-[#22c55e]" stroke-width={1.75} />
+                <p class="mt-3 text-[11.5px] font-medium text-white">{item.title}</p>
+                <p class="mt-1.5 text-[10.5px] leading-4 text-neutral-500">{item.desc}</p>
+              </div>
+            );
+          })}
         </div>
-      </DashedCard>
-    </div>
 
-    <div class="mt-16">
-      <CtaBanner />
+        <div class="mt-10 border-t border-white/[0.07]">
+          {sections.map((section) => (
+            <section id={section.id} class="scroll-mt-28 border-b border-white/[0.07] py-8 last:border-b-0">
+              <h2 class="text-[17px] font-semibold tracking-[-0.02em] text-white">{section.title}</h2>
+              <div class="mt-3 space-y-3 text-[12.5px] leading-6 text-neutral-400">
+                {section.body.map((paragraph) => <p>{paragraph}</p>)}
+                {section.id === 'contact' && (
+                  <p><a href="mailto:privacy@pdf.rahulxdevv.com" class="text-[#22c55e] underline decoration-[#22c55e]/30 underline-offset-4 hover:decoration-[#22c55e]">privacy@pdf.rahulxdevv.com</a></p>
+                )}
+              </div>
+            </section>
+          ))}
+        </div>
+      </div>
     </div>
   </main>
   <Footer />

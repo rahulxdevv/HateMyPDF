@@ -1,6 +1,6 @@
 ---
 title: "The Ultimate Guide to Image Compression: Lossless vs Lossy, WebP, AVIF, and Client-Side Optimization"
-description: "Master image compression algorithms. Learn how JPEG, PNG, WebP, and AVIF compress graphics, how color subsampling works, and how to optimize images 100% in your browser."
+description: "Master image compression algorithms. Learn how JPEG, PNG, WebP and AVIF compress graphics, how color subsampling works, and how to optimize images in your browser."
 publishDate: 2026-08-01
 tags: ["developer", "webassembly", "troubleshooting"]
 draft: false
@@ -147,10 +147,10 @@ The table below summarizes the technical specifications across major image forma
 | :--- | :--- | :--- | :--- | :--- |
 | **Primary Compression** | Lossy (DCT) | Lossless (DEFLATE) | Lossy & Lossless | Lossy & Lossless (AV1) |
 | **Max Bit Depth** | 8-bit per channel | 16-bit per channel | 8-bit per channel | 10-bit & 12-bit HDR |
-| **Alpha Transparency** | ❌ No | ✅ Yes (8-bit) | ✅ Yes (8-bit) | ✅ Yes (10/12-bit) |
-| **Animation Support** | ❌ No | ❌ No (APNG only) | ✅ Yes (Animated WebP)| ✅ Yes (AVIFS) |
+| **Alpha Transparency** | No | Yes (8-bit) | Yes (8-bit) | Yes (10/12-bit) |
+| **Animation Support** | No | No (APNG only) | Yes (Animated WebP) | Yes (AVIFS) |
 | **Avg Compression Efficiency** | Baseline (1.0x) | High Lossless (1.5x) | 30% Smaller than JPG | 50% Smaller than JPG |
-| **Browser Support** | 100% | 100% | 98.5% (All Modern) | 93% (Chrome, Firefox, Safari 16+) |
+| **Browser Support** | Universal | Universal | Modern browsers | Recent browsers |
 | **Encoding Speed** | Extremely Fast | Fast | Fast | Moderate (CPU Intensive)|
 
 ---
@@ -205,25 +205,28 @@ Never serve a $4000 \times 3000$ pixel camera photo inside a $400 \times 300$ pi
 
 ---
 
-## 7. How HateMyPDF Optimizes Images 100% Client-Side
+## 7. How HateMyPDF Optimizes Images in the Browser
 
-Traditional online image converters upload your confidential images to remote cloud servers for processing. This presents significant privacy risks, network latency delays, and strict file size upload caps.
+Traditional online image converters upload your images to a remote server for processing. That adds a network round trip and puts a copy of the file on someone else's disk.
 
-At **HateMyPDF**, we re-imagined image optimization using a **100% Client-Side WebAssembly Paradigm**:
+At **HateMyPDF**, image compression runs in the tab with the Canvas API:
 
 ```
-[Your Device RAM]
+[Your device memory]
   │
-  ├── 1. Drag & Drop File into Browser Tab
-  ├── 2. Web Worker decodes image into HTML5 Canvas / OffscreenCanvas
-  ├── 3. C/Rust compiled WebAssembly module executes PNG/JPEG/WebP re-encoding
-  └── 4. Blob URL generated -> Download processed image directly to disk
+  ├── 1. Choose or drop an image into the page
+  ├── 2. The browser decodes it into a canvas
+  ├── 3. The canvas is resized if a maximum dimension is set
+  ├── 4. The browser re-encodes it as JPEG, PNG or WebP at your quality
+  └── 5. A Blob is offered as a download
 ```
 
-### Technical Benefits of Local Browser Compression:
-1. **Zero Network Latency**: Processing executes at local CPU speeds (sub-second performance).
-2. **Absolute Privacy**: Images never leave your computer's RAM. No remote servers ever see your files.
-3. **No File Size Upload Limits**: Process massive high-resolution photos restricted only by your local device RAM.
+### What Local Browser Compression Means:
+1. **No image upload**: the file is not sent to a HateMyPDF server by the tool.
+2. **A predictable trade-off**: resizing and quality reduce size, but re-encoding can also remove metadata or soften detail.
+3. **Device-bound speed**: a large photo may take a moment on a phone and finish quickly on a laptop.
+4. **A real limit**: 400 MB per file, with available browser memory as the practical ceiling.
+5. **No magic saving**: some files are already efficient. If the new file is larger, the result screen says so instead of inventing a reduction.
 
 Try our free client-side image tools right now:
 - [Image Compress Online](/tools/image-compressor)

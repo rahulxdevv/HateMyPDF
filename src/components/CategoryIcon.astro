@@ -1,0 +1,25 @@
+---
+import { FileText, Image as ImageIcon, Code2, Type, Globe, Calculator, Music2, CalendarDays, ShieldCheck, Wrench } from 'lucide-astro';
+import type { CategoryId } from '../lib/tools/types';
+
+interface Props {
+  id: CategoryId | string;
+  class?: string;
+}
+
+const { id, class: className = 'h-4 w-4' } = Astro.props;
+const icons: Record<string, any> = {
+  pdf: FileText,
+  convert: ImageIcon,
+  dev: Code2,
+  text: Type,
+  seo: Globe,
+  math: Calculator,
+  media: Music2,
+  daily: CalendarDays,
+  security: ShieldCheck,
+};
+const Icon = icons[id] || Wrench;
+---
+
+<Icon class={className} stroke-width={1.75} aria-hidden="true" />

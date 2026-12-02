@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-    /* ── Backgrounds (exact Ossium live palette) ──────────── */
+    /* Backgrounds */
     --color-bg:          #0E0F10;
     --color-bg-alt:      #0E0F10;
     --color-bg-card:     #0E0F10;
@@ -20,8 +20,8 @@
     --color-accent-bg:   #0d6e38;
 
     /* ── Typography ────────────────────────────────────────── */
-    --font-sans: "Inter", system-ui, -apple-system, sans-serif;
-    --font-mono: "Fira Code", monospace;
+    --font-sans: "Geist Variable", "Geist", system-ui, -apple-system, sans-serif;
+    --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
@@ -38,6 +38,32 @@
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
         overflow-x: hidden;
+        letter-spacing: -0.011em;
+    }
+
+    h1, h2, h3, h4 {
+        letter-spacing: -0.035em;
+        text-wrap: balance;
+    }
+
+    p {
+        text-wrap: pretty;
+    }
+
+    button, input, textarea, select {
+        font: inherit;
+    }
+
+    a,
+    button,
+    summary,
+    [role="button"] {
+        cursor: pointer;
+    }
+
+    button:disabled,
+    [aria-disabled="true"] {
+        cursor: not-allowed;
     }
 
     * {
