@@ -1,5 +1,5 @@
 ---
-import { Boxes, LayoutGrid } from 'lucide-astro';
+import { Boxes, LayoutGrid, MessageCircle } from 'lucide-astro';
 import { getTool, totalTools } from '../data/tools/index';
 
 const popular = ['compress-pdf', 'merge-pdf', 'png-to-jpg', 'json-formatter', 'word-counter'].map((slug) => getTool(slug)).filter(Boolean);
@@ -30,5 +30,18 @@ const popular = ['compress-pdf', 'merge-pdf', 'png-to-jpg', 'json-formatter', 'w
       ))}
     </div>
     <p class="mt-4 text-[10.5px] text-neutral-500">No uploads. No accounts. No watermarks.</p>
+    <a
+      href="https://x.com/messages/compose?recipient_id=2104096983065731072&text=Hi%20Rahul%2C%20I%27d%20like%20to%20sponsor%20HateMyPDF."
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Sponsor HateMyPDF. Open a direct message to @rahulxdevv on X in a new tab."
+      class="group mt-8 inline-flex w-full max-w-[420px] items-center justify-between gap-4 rounded-xl border border-white/[0.07] bg-[#111214] px-4 py-3.5 text-left no-underline transition-colors hover:border-white/[0.14] hover:bg-[#151619]"
+    >
+      <span class="flex min-w-0 flex-col">
+        <span class="text-[12px] font-medium text-white">Sponsor this page</span>
+        <span class="mt-0.5 text-[11px] text-neutral-500">Message @rahulxdevv on X</span>
+      </span>
+      <MessageCircle class="h-4 w-4 shrink-0 text-neutral-500 transition-colors group-hover:text-white" stroke-width={1.8} />
+    </a>
   </div>
 </section>

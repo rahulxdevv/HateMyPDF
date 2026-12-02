@@ -19,7 +19,7 @@ const b = (value: unknown, fallback = false): boolean => (typeof value === 'bool
 
 const A4: [number, number] = [595.28, 841.89];
 const LETTER: [number, number] = [612, 792];
-const PAGE_SIZES: Record<string, [number, number]> = { a4: A4, letter: LETTER, legal: [612, 1008] };
+const PAGE_SIZES: Record<string, [number, number]> = { a4: A4, letter: LETTER, legal: [612, 1008], a5: [419.53, 595.28] };
 
 export function decodeXml(value: string): string {
   return value
@@ -562,23 +562,23 @@ export const convertRunners: Record<string, (ctx: RunContext) => Promise<RunResu
     const doc = await PDFDocument.create();
     doc.setProducer('HateMyPDF');
     const pageSizeName = s(ctx.values.size, 'fit');
-    const margin = Math.max(0, n(ctx.values.margin, 24)) * 72 / 25.4;
-    const fit = 'contain';
+    const orientation = s(ctx.values.orientation, 'auto');
+    const placement = s(ctx.values.placement, 'contain');
+    const margin = Math.max(0, n(ctx.values.margin, 18));
+    const quality = Math.min(100, Math.max(40, n(ctx.values.quality, 90))) / 100;
     for (let index = 0; index < ctx.files.length; index += 1) {
       abortIfNeeded(ctx.signal);
       ctx.progress('Placing image ' + (index + 1) + ' of ' + ctx.files.length);
       const file = ctx.files[index];
-      let blob: Blob = file;
-      let type = file.type;
-      if (!/^image\/(png|jpeg)$/.test(type)) {
-        const image = await imageFromBlob(file);
-        const canvas = newCanvas(image.naturalWidth, image.naturalHeight);
-        canvas.getContext('2d')!.drawImage(image, 0, 0);
-        blob = await canvasToBlob(canvas, 'image/png');
-        type = 'image/png';
-      }
+      const image = await imageFromBlob(file);
+      const canvas = newCanvas(image.naturalWidth, image.naturalHeight);
+      const context = canvas.getContext('2d')!;
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0);
+      const blob = await canvasToBlob(canvas, 'image/jpeg', quality);
       const bytes = new Uint8Array(await blob.arrayBuffer());
-      const embedded = type === 'image/png' ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+      const embedded = await doc.embedJpg(bytes);
       let pageWidth: number;
       let pageHeight: number;
       if (pageSizeName === 'fit') {
@@ -590,8 +590,10 @@ export const convertRunners: Record<string, (ctx: RunContext) => Promise<RunResu
         pageWidth = portrait ? base[0] : base[1];
         pageHeight = portrait ? base[1] : base[0];
       }
+      if (orientation === 'portrait' && pageWidth > pageHeight) [pageWidth, pageHeight] = [pageHeight, pageWidth];
+      if (orientation === 'landscape' && pageHeight > pageWidth) [pageWidth, pageHeight] = [pageHeight, pageWidth];
       const page = doc.addPage([pageWidth, pageHeight]);
-      if (fit === 'cover') {
+      if (placement === 'cover') {
         const scale = Math.max((pageWidth - margin * 2) / embedded.width, (pageHeight - margin * 2) / embedded.height);
         const width = embedded.width * scale;
         const height = embedded.height * scale;

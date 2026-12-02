@@ -12,6 +12,8 @@ const ICON = {
   download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>',
   copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>',
   alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>',
+  minus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M5 12h14"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>',
 };
 
 const PRIMARY = 'inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#22c55e] px-5 text-[12.5px] font-semibold text-[#06130a] transition-colors hover:bg-[#4ade80] disabled:cursor-not-allowed disabled:opacity-50';
@@ -80,46 +82,57 @@ export function initToolRuntime(): void {
   const network = new Set(['what-is-my-ip', 'internet-speed-test', 'dns-lookup', 'whois-lookup']).has(tool.slug);
   const fields = tool.fields || [];
   const multiple = Boolean(tool.file?.multiple);
+  const split = tool.layout === 'split' && tool.kind === 'file' && fields.length > 0;
   const state: State = { tool, files: [], result: null, running: false, controller: null, urls: [], startedAt: 0 };
+  const sourceUrls = new WeakMap<File, string>();
 
-  mount.innerHTML =
-    '<div>' +
-      '<div class="space-y-8">' +
+  const uploadMarkup =
         (tool.kind === 'file' ? '<section data-upload>' +
           '<div class="flex items-baseline justify-between gap-3"><h2 class="text-[12.5px] font-semibold text-white">' + (tool.file?.label || 'Choose a file') + '</h2><span class="text-[10.5px] text-neutral-500" data-total-size></span></div>' +
-          '<label for="file-uploader-input" class="mt-3 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-white/[0.12] bg-[#111214] px-5 py-9 text-center transition-colors hover:border-[#22c55e]/45" data-dropzone>' +
+          '<label for="file-uploader-input" class="mt-3 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-white/[0.12] bg-[#111214] px-5 ' + (split ? 'py-6' : 'py-9') + ' text-center transition-colors hover:border-[#22c55e]/45" data-dropzone>' +
             '<span class="text-[#22c55e]">' + ICON.upload + '</span>' +
             '<span class="text-[13px] font-medium text-white">Drop ' + (multiple ? 'files' : 'a file') + ' here or <span class="text-[#22c55e]">browse</span></span>' +
             '<span class="text-[11px] text-neutral-500">' + escapeHtml(tool.file?.hint || (multiple ? 'Add two or more files. Order matters.' : 'Your file stays in this tab.')) + '</span>' +
           '</label>' +
           '<input id="file-uploader-input" type="file" class="sr-only" accept="' + escapeHtml(tool.file?.accept || '') + '"' + (multiple ? ' multiple' : '') + ' />' +
           '<ul class="mt-3 space-y-2" data-file-list></ul>' +
-        '</section>' : '') +
-        '<section data-config>' +
+        '</section>' : '');
+  const configMarkup = '<section data-config>' +
           (fields.length
             ? '<h2 class="text-[12.5px] font-semibold text-white">Options</h2>' +
-              '<div class="mt-4 grid gap-4 sm:grid-cols-2" data-fields></div>'
+              '<div class="mt-4 grid gap-4 sm:grid-cols-2 [&>div[data-field-wrap]]:min-w-0" data-fields></div>'
             : '<div class="hidden" data-fields></div>') +
-        '</section>' +
-        '<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">' +
-          '<button type="button" class="' + SECONDARY + '" style="display:none" data-abort>Cancel</button>' +
-          '<button type="button" class="' + PRIMARY + ' w-full sm:w-auto" data-run>' + (tool.action || 'Run tool') + '</button>' +
-        '</div>' +
-        '<div class="hidden" data-status aria-live="polite">' +
-          '<div class="flex items-center gap-2 text-[11.5px] text-neutral-400"><span class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/[0.10] border-t-[#22c55e]"></span><span data-status-text>Working</span></div>' +
-        '</div>' +
-        '<div class="hidden items-start gap-2 rounded-lg border border-white/[0.10] bg-[#181819] px-4 py-3 text-[12.5px] text-[#E5E5E5]" data-error role="alert">' + ICON.alert + '<span data-error-text></span></div>' +
-        '<section class="hidden scroll-mt-20 border-t border-white/[0.07] pt-7" data-result>' +
-          '<div class="flex flex-wrap items-start justify-between gap-3">' +
-            '<h2 class="text-[18px] font-semibold tracking-[-0.025em] text-white" data-result-title>Result</h2>' +
-            '<span class="pt-1 text-[10.5px] text-neutral-500" data-duration></span>' +
-          '</div>' +
-          '<div class="mt-4 flex flex-wrap gap-x-8 gap-y-3" data-metrics></div>' +
-          '<p class="mt-3 hidden text-xs leading-relaxed text-neutral-500" data-note></p>' +
-          '<div class="mt-5 flex flex-wrap gap-2" data-actions></div>' +
-          '<div class="mt-4" data-preview></div>' +
-        '</section>' +
+        '</section>';
+  const upload = split ? '<div class="space-y-8">' + uploadMarkup + '<div data-source-preview></div></div>' : uploadMarkup;
+
+  const runMarkup = '<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">' +
+    '<button type="button" class="' + SECONDARY + '" style="display:none" data-abort>Cancel</button>' +
+    '<button type="button" class="' + PRIMARY + ' w-full sm:w-auto" data-run>' + (tool.action || 'Run tool') + '</button>' +
+  '</div>';
+  const statusMarkup = '<div class="hidden" data-status aria-live="polite">' +
+    '<div class="flex items-center gap-2 text-[11.5px] text-neutral-400"><span class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/[0.10] border-t-[#22c55e]"></span><span data-status-text>Working</span></div>' +
+  '</div>';
+  const errorMarkup = '<div class="hidden items-start gap-2 rounded-lg border border-white/[0.10] bg-[#181819] px-4 py-3 text-[12.5px] text-[#E5E5E5]" data-error role="alert">' + ICON.alert + '<span data-error-text></span></div>';
+  const resultMarkup = '<section class="mt-10 hidden scroll-mt-20 border-t border-white/[0.07] pt-7" data-result>' +
+    '<div class="flex flex-wrap items-start justify-between gap-3">' +
+      '<h2 class="text-[18px] font-semibold tracking-[-0.025em] text-white" data-result-title>Result</h2>' +
+      '<span class="pt-1 text-[10.5px] text-neutral-500" data-duration></span>' +
+    '</div>' +
+    '<div class="mt-4 flex flex-wrap gap-x-8 gap-y-3" data-metrics></div>' +
+    '<p class="mt-3 hidden text-xs leading-relaxed text-neutral-500" data-note></p>' +
+    '<div class="mt-5 flex flex-wrap gap-2" data-actions></div>' +
+    '<div class="mt-4" data-preview></div>' +
+  '</section>';
+
+  mount.innerHTML =
+    '<div>' +
+      '<div class="' + (split ? 'grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_340px]' : 'space-y-8') + '">' +
+        (split
+          ? '<div class="space-y-8">' + configMarkup + runMarkup + statusMarkup + errorMarkup + '</div>' +
+            '<div class="lg:sticky lg:top-[88px]">' + upload + '</div>'
+          : uploadMarkup + configMarkup + runMarkup + statusMarkup + errorMarkup) +
       '</div>' +
+      resultMarkup +
     '</div>';
 
   const uploadSection = mount.querySelector<HTMLElement>('[data-upload]');
@@ -144,11 +157,15 @@ export function initToolRuntime(): void {
 
   function defaultValue(field: Field): Value {
     if (field.type === 'checkbox') return Boolean(field.value);
-    if (field.type === 'number' || field.type === 'range') {
+    if (field.type === 'number' || field.type === 'range' || field.type === 'slider') {
       if (field.value !== undefined) return Number(field.value);
-      return field.type === 'range' && field.min !== undefined ? field.min : '';
+      return field.type !== 'number' && field.min !== undefined ? field.min : '';
     }
     return field.value === undefined ? '' : String(field.value);
+  }
+
+  function isNumeric(field: Field): boolean {
+    return field.type === 'number' || field.type === 'range' || field.type === 'slider';
   }
 
   function fieldMarkup(field: Field): string {
@@ -176,8 +193,27 @@ export function initToolRuntime(): void {
           '</span>' +
         '</label></div>';
     } else if (field.type === 'range') {
-      control = '<div class="flex items-center gap-3"><input id="' + id + '" type="range" min="' + (field.min ?? 0) + '" max="' + (field.max ?? 100) + '" step="' + (field.step ?? 1) + '" value="' + value + '" class="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/[0.08] accent-[#22c55e]" />' +
+      control = '<div class="flex items-center gap-3"><input id="' + id + '" type="range" min="' + (field.min ?? 0) + '" max="' + (field.max ?? 100) + '" step="' + (field.step ?? 1) + '" value="' + value + '" class="tool-slider h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/[0.08] accent-[#22c55e]" />' +
         '<span class="inline-flex h-8 min-w-[64px] items-center justify-center rounded-lg border border-white/[0.07] bg-[#0E0F10] px-2 text-xs font-mono text-[#22c55e]" data-range-output="' + field.id + '">' + value + (field.suffix || '') + '</span></div>';
+    } else if (field.type === 'slider') {
+      control = '<div data-slider-field="' + field.id + '">' +
+        '<div class="mb-2 flex items-center justify-between gap-3 text-xs">' +
+          '<label for="' + id + '" class="font-medium text-neutral-300">' + escapeHtml(field.label) + '</label>' +
+          '<span class="font-mono text-neutral-400" data-slider-output="' + field.id + '"></span>' +
+        '</div>' +
+        '<input id="' + id + '" type="range" min="' + (field.min ?? 0) + '" max="' + (field.max ?? 100) + '" step="' + (field.step ?? 1) + '" value="' + value + '" class="tool-slider h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/[0.08] accent-[#22c55e]" />' +
+      '</div>';
+      return '<div class="' + (field.half ? 'sm:col-span-1' : 'sm:col-span-2') + '" data-field-wrap="' + field.id + '"' + (field.when ? ' data-when-field="' + field.when.field + '" data-when-equals="' + escapeHtml(String(field.when.equals)) + '"' : '') + '>' +
+        control + help + error + '</div>';
+    } else if (field.type === 'segmented') {
+      const options = field.options || [];
+      control = '<div class="flex w-full gap-0.5 rounded-lg border border-white/[0.10] bg-[#0E0F10] p-1" role="group" aria-label="' + escapeHtml(field.label) + '" data-segmented="' + field.id + '">' +
+        options.map((option) =>
+          '<button type="button" data-segment="' + escapeHtml(option.value) + '" aria-pressed="' + (String(value) === option.value ? 'true' : 'false') + '" class="flex-1 cursor-pointer whitespace-nowrap rounded-md px-2 py-1.5 text-[11.5px] font-medium leading-5 text-neutral-400 transition-colors hover:text-white [&[aria-pressed=true]]:bg-white/[0.07] [&[aria-pressed=true]]:text-white">' +
+            escapeHtml(option.label) +
+          '</button>').join('') +
+        '</div>' +
+        '<input type="hidden" id="' + id + '" value="' + escapeHtml(String(value)) + '" />';
     } else if (field.type === 'color') {
       control = '<div class="flex items-center gap-2"><input id="' + id + '" type="color" value="' + escapeHtml(String(value || '#000000')) + '" class="h-10 w-12 cursor-pointer rounded-lg border border-white/[0.10] bg-[#0E0F10] p-1" />' +
         '<span class="text-xs font-mono text-neutral-400" data-color-output="' + field.id + '">' + escapeHtml(String(value)) + '</span></div>';
@@ -188,9 +224,35 @@ export function initToolRuntime(): void {
         ' placeholder="' + escapeHtml(field.placeholder || '') + '" class="' + inputClass + '"' + (field.suffix ? ' style="padding-right:3.25rem"' : '') + ' />' +
         (field.suffix ? '<span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-mono text-neutral-500">' + escapeHtml(field.suffix) + '</span>' : '');
     }
-    if (field.suffix && field.type !== 'range') control = '<div class="relative">' + control + '</div>';
+    if (field.type === 'number') {
+      const step = field.step && field.step >= 1 ? field.step : 1;
+      control = '<div class="flex items-stretch gap-2">' +
+        '<div class="relative flex-1">' + control + '</div>' +
+        '<div class="flex items-stretch overflow-hidden rounded-lg border border-white/[0.10] bg-[#0E0F10]">' +
+          '<button type="button" data-step="-1" class="flex w-9 cursor-pointer items-center justify-center text-neutral-400 transition-colors hover:bg-white/[0.05] hover:text-white" aria-label="Decrease ' + escapeHtml(field.label) + '">' + ICON.minus + '</button>' +
+          '<span class="w-px bg-white/[0.08]"></span>' +
+          '<button type="button" data-step="1" class="flex w-9 cursor-pointer items-center justify-center text-neutral-400 transition-colors hover:bg-white/[0.05] hover:text-white" aria-label="Increase ' + escapeHtml(field.label) + '">' + ICON.plus + '</button>' +
+        '</div>' +
+      '</div>';
+    }
+    if (field.suffix && field.type !== 'range' && field.type !== 'number') control = '<div class="relative">' + control + '</div>';
+    const heading = field.type === 'segmented' ? '<p class="mb-1.5 text-xs font-medium text-neutral-300">' + escapeHtml(field.label) + '</p>' : '';
     return '<div class="' + (field.half ? 'sm:col-span-1' : 'sm:col-span-2') + '" data-field-wrap="' + field.id + '"' + (field.when ? ' data-when-field="' + field.when.field + '" data-when-equals="' + escapeHtml(String(field.when.equals)) + '"' : '') + '>' +
-      label + control + help + error + '</div>';
+      heading + control + help + error + '</div>';
+  }
+
+  function sliderText(field: Field, raw: string): string {
+    if (field.display === 'percent') return raw + '%';
+    return raw + (field.suffix || '');
+  }
+
+  function syncSliderOutputs(): void {
+    for (const field of fields) {
+      if (field.type !== 'slider') continue;
+      const input = fieldsHost.querySelector<HTMLInputElement>('#field-' + field.id);
+      const output = fieldsHost.querySelector<HTMLElement>('[data-slider-output="' + field.id + '"]');
+      if (input && output) output.textContent = sliderText(field, input.value);
+    }
   }
 
   fieldsHost.innerHTML = fields.map(fieldMarkup).join('');
@@ -203,7 +265,7 @@ export function initToolRuntime(): void {
       const input = fieldsHost.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('#field-' + field.id);
       if (!input) continue;
       if (field.type === 'checkbox') output[field.id] = (input as HTMLInputElement).checked;
-      else if (field.type === 'number' || field.type === 'range') output[field.id] = input.value === '' ? '' : Number(input.value);
+      else if (isNumeric(field)) output[field.id] = input.value === '' ? '' : Number(input.value);
       else output[field.id] = input.value;
     }
     return output;
@@ -277,9 +339,15 @@ export function initToolRuntime(): void {
         return;
       }
     } else {
+      for (const old of state.files) {
+        const url = sourceUrls.get(old);
+        if (url && old !== accepted[0]) URL.revokeObjectURL(url);
+        sourceUrls.delete(old);
+      }
       state.files = [accepted[0]];
     }
     renderFiles();
+    sourcePreview();
     hideResult();
   }
 
@@ -405,6 +473,78 @@ export function initToolRuntime(): void {
     }
   }
 
+  function sourcePreview(): void {
+    const host = mount.querySelector<HTMLElement>('[data-source-preview]');
+    if (!host || !tool.sourcePreview) return;
+    host.innerHTML = '';
+    const file = state.files[0];
+    if (!file) return;
+    const mode = tool.sourcePreview;
+    if (mode === 'image' && !/^image\//.test(file.type || '') && !/\.(png|jpe?g|webp|gif|avif|bmp|svg|heic)$/i.test(file.name)) return;
+    const card = element('div', 'overflow-hidden rounded-xl border border-white/[0.07] bg-[#111214]');
+    card.appendChild(element('p', 'border-b border-white/[0.07] px-3 py-2 text-[10.5px] font-medium text-neutral-500', 'Source'));
+    if (mode === 'image') {
+      const image = element('img', 'mx-auto max-h-[260px] w-full bg-[#0E0F10] object-contain p-2');
+      image.src = sourceUrl(file);
+      image.alt = file.name;
+      card.appendChild(image);
+    } else {
+      const frame = element('iframe', 'h-[320px] w-full bg-white');
+      frame.src = sourceUrl(file);
+      frame.title = file.name;
+      card.appendChild(frame);
+    }
+    host.appendChild(card);
+  }
+
+  function sourceUrl(file: File): string {
+    const existing = sourceUrls.get(file);
+    if (existing) return existing;
+    const url = URL.createObjectURL(file);
+    sourceUrls.set(file, url);
+    return url;
+  }
+
+  function comparePair(result: RunResult): void {
+    const mode = tool.compare;
+    if (!mode || result.kind !== 'file' || !state.files.length) return;
+    const resultUrl = objectUrl(result.blob);
+    let sourceNode: HTMLElement;
+    if (mode === 'image') {
+      const image = element('img', 'mx-auto max-h-[320px] w-full bg-[#0E0F10] object-contain p-2');
+      image.src = sourceUrl(state.files[0]);
+      image.alt = 'Original ' + state.files[0].name;
+      sourceNode = image;
+    } else {
+      const frame = element('iframe', 'h-[360px] w-full bg-white');
+      frame.src = sourceUrl(state.files[0]);
+      frame.title = 'Original ' + state.files[0].name;
+      sourceNode = frame;
+    }
+    const grid = element('div', 'grid gap-3 sm:grid-cols-2');
+    const before = element('div', 'overflow-hidden rounded-xl border border-white/[0.07] bg-[#111214]');
+    before.appendChild(element('p', 'flex items-center justify-between gap-2 border-b border-white/[0.07] px-3 py-2 text-[10.5px] text-neutral-500', 'Original'));
+    before.firstElementChild?.appendChild(element('span', 'font-mono', formatBytes(state.files[0].size)));
+    before.appendChild(sourceNode);
+    const after = element('div', 'overflow-hidden rounded-xl border border-white/[0.07] bg-[#111214]');
+    after.appendChild(element('p', 'flex items-center justify-between gap-2 border-b border-white/[0.07] px-3 py-2 text-[10.5px] text-neutral-500', 'Result'));
+    after.firstElementChild?.appendChild(element('span', 'font-mono', formatBytes(result.blob.size)));
+    if (mode === 'image') {
+      const image = element('img', 'mx-auto max-h-[320px] w-full bg-[#0E0F10] object-contain p-2');
+      image.src = resultUrl;
+      image.alt = 'Result ' + result.name;
+      after.appendChild(image);
+    } else {
+      const frame = element('iframe', 'h-[360px] w-full bg-white');
+      frame.src = resultUrl;
+      frame.title = 'Result ' + result.name;
+      after.appendChild(frame);
+    }
+    grid.appendChild(before);
+    grid.appendChild(after);
+    preview.appendChild(grid);
+  }
+
   function renderResult(result: RunResult, elapsed: number): void {
     revokeUrls();
     resultBox.classList.remove('hidden');
@@ -462,12 +602,13 @@ export function initToolRuntime(): void {
       const type = result.mime || result.blob.type;
       const kind = result.preview || (type.startsWith('image/') ? 'image' : type === 'application/pdf' ? 'pdf' : type.startsWith('audio/') ? 'audio' : type.startsWith('video/') ? 'video' : 'none');
       const url = objectUrl(result.blob);
-      if (kind === 'image') {
+      const compared = Boolean(tool.compare);
+      if (kind === 'image' && !compared) {
         const image = element('img', 'mx-auto max-h-[420px] w-auto max-w-full rounded-xl border border-white/[0.07] bg-[#0E0F10] object-contain');
         image.src = url;
         image.alt = result.label || 'Result preview';
         preview.appendChild(image);
-      } else if (kind === 'pdf') {
+      } else if (kind === 'pdf' && !compared) {
         const frame = element('iframe', 'h-[420px] w-full rounded-xl border sm:h-[480px] border-white/[0.07] bg-white');
         frame.src = url;
         frame.title = result.label || 'PDF preview';
@@ -482,7 +623,7 @@ export function initToolRuntime(): void {
         video.controls = true;
         video.src = url;
         preview.appendChild(video);
-      } else {
+      } else if (kind === 'none') {
         const card = element('div', 'flex items-center gap-3 rounded-xl border border-white/[0.07] bg-[#0E0F10] px-4 py-3');
         const icon = element('span', 'text-[#22c55e]');
         icon.innerHTML = ICON.file;
@@ -494,6 +635,7 @@ export function initToolRuntime(): void {
         preview.appendChild(card);
       }
       actions.appendChild(actionLink('Download ' + result.name, url, result.name));
+      if (tool.compare) comparePair(result);
     } else {
       const list = element('ul', 'space-y-2');
       for (const item of result.items) {
@@ -520,6 +662,8 @@ export function initToolRuntime(): void {
   function hideResult(): void {
     state.result = null;
     resultBox.classList.add('hidden');
+    preview.innerHTML = '';
+    actions.innerHTML = '';
     revokeUrls();
   }
 
@@ -571,7 +715,13 @@ export function initToolRuntime(): void {
     state.files = [];
     state.result = null;
     if (fileInput) fileInput.value = '';
+    for (const file of state.files) {
+      const url = sourceUrls.get(file);
+      if (url) URL.revokeObjectURL(url);
+      sourceUrls.delete(file);
+    }
     renderFiles();
+    sourcePreview();
     for (const field of fields) {
       const input = fieldsHost.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('#field-' + field.id);
       if (!input) continue;
@@ -582,6 +732,11 @@ export function initToolRuntime(): void {
         const output = fieldsHost.querySelector<HTMLElement>('[data-range-output="' + field.id + '"]');
         if (output) output.textContent = String(value) + (field.suffix || '');
       }
+      if (field.type === 'segmented') {
+        fieldsHost.querySelectorAll<HTMLElement>('[data-segmented="' + field.id + '"] [data-segment]').forEach((button) => {
+          button.setAttribute('aria-pressed', button.dataset.segment === String(value) ? 'true' : 'false');
+        });
+      }
       if (field.type === 'color') {
         const output = fieldsHost.querySelector<HTMLElement>('[data-color-output="' + field.id + '"]');
         if (output) output.textContent = String(value);
@@ -590,7 +745,44 @@ export function initToolRuntime(): void {
     clearError();
     hideResult();
     syncConditional();
+    syncSliderOutputs();
   }
+
+  fieldsHost.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement;
+    const stepButton = target.closest<HTMLElement>('[data-step]');
+    if (stepButton) {
+      const wrap = stepButton.closest<HTMLElement>('[data-field-wrap]');
+      const input = wrap?.querySelector<HTMLInputElement>('input[type="number"]');
+      if (input) {
+        const field = fields.find((item) => item.id === input.id.replace('field-', ''));
+        const step = field?.step && field.step >= 1 ? field.step : 1;
+        const direction = Number(stepButton.dataset.step) || 1;
+        const min = field?.min ?? -Infinity;
+        const max = field?.max ?? Infinity;
+        const next = Math.min(max, Math.max(min, (Number(input.value) || 0) + step * direction));
+        input.value = String(next);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.focus();
+      }
+      return;
+    }
+    const segment = target.closest<HTMLElement>('[data-segment]');
+    if (segment) {
+      const group = segment.closest<HTMLElement>('[data-segmented]');
+      if (!group) return;
+      const value = segment.dataset.segment || '';
+      const hidden = group.parentElement?.querySelector<HTMLInputElement>('input[type="hidden"]') || group.querySelector<HTMLInputElement>('input[type="hidden"]');
+      if (hidden) {
+        hidden.value = value;
+        hidden.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      group.querySelectorAll<HTMLElement>('[data-segment]').forEach((button) => {
+        button.setAttribute('aria-pressed', button === segment ? 'true' : 'false');
+      });
+      syncConditional();
+    }
+  });
 
   fieldsHost.addEventListener('input', (event) => {
     const target = event.target as HTMLInputElement;
@@ -602,6 +794,11 @@ export function initToolRuntime(): void {
     if (target.type === 'color') {
       const output = fieldsHost.querySelector<HTMLElement>('[data-color-output="' + target.id.replace('field-', '') + '"]');
       if (output) output.textContent = target.value;
+    }
+    if (target.type === 'range' && target.closest('[data-slider-field]')) {
+      const field = fields.find((item) => item.id === target.id.replace('field-', ''));
+      const output = fieldsHost.querySelector<HTMLElement>('[data-slider-output="' + target.id.replace('field-', '') + '"]');
+      if (field && output) output.textContent = sliderText(field, target.value);
     }
     syncConditional();
   });
@@ -641,8 +838,14 @@ export function initToolRuntime(): void {
       const removeButton = target.closest<HTMLElement>('[data-remove]');
       if (removeButton) {
         const index = Number(removeButton.dataset.remove);
-        state.files.splice(index, 1);
+        const [removed] = state.files.splice(index, 1);
+        if (removed) {
+          const url = sourceUrls.get(removed);
+          if (url) URL.revokeObjectURL(url);
+          sourceUrls.delete(removed);
+        }
         renderFiles();
+        sourcePreview();
         hideResult();
         return;
       }
@@ -656,6 +859,7 @@ export function initToolRuntime(): void {
         [copy[index], copy[next]] = [copy[next], copy[index]];
         state.files = copy;
         renderFiles();
+        sourcePreview();
         hideResult();
       }
     });
@@ -663,5 +867,6 @@ export function initToolRuntime(): void {
 
   renderFiles();
   syncConditional();
+  syncSliderOutputs();
   if (tool.autorun && tool.kind !== 'file') void run();
 }

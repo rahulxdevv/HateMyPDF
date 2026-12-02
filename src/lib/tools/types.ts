@@ -14,7 +14,9 @@ export type FieldType =
   | 'checkbox'
   | 'color'
   | 'date'
-  | 'password';
+  | 'password'
+  | 'segmented'
+  | 'slider';
 
 export interface FieldOption {
   value: string;
@@ -37,6 +39,8 @@ export interface Field {
   suffix?: string;
   required?: boolean;
   half?: boolean;
+  /** Show the numeric value in a slider field. */
+  display?: 'value' | 'percent';
   /** Only show this field when another field has a specific value. */
   when?: { field: string; equals: string | number | boolean };
 }
@@ -64,6 +68,12 @@ export interface Tool {
   /** Short display label used in dense navigation menus. */
   short?: string;
   tutorial?: string[];
+  /** Load the page with Options first and the upload area beside them. */
+  layout?: 'stack' | 'split';
+  /** Show a before/after comparison of source and result in the result panel. */
+  compare?: 'image' | 'pdf';
+  /** Show the source file preview while the user picks options. */
+  sourcePreview?: 'image' | 'pdf';
 }
 
 export interface Category {

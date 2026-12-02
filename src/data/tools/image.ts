@@ -1,12 +1,12 @@
 import type { Field, Tool } from '../../lib/tools/types';
 
 const IMG = { accept: 'image/*', label: 'Image' };
-const quality: Field = { id: 'quality', label: 'Output quality', type: 'range', min: 40, max: 100, step: 5, value: 90, suffix: '%' };
+const quality: Field = { id: 'quality', label: 'Output quality', type: 'slider', min: 40, max: 100, step: 5, value: 90, display: 'percent' };
 const background: Field = { id: 'background', label: 'Background', type: 'color', value: '#ffffff', help: 'Fills transparent areas when the output format cannot store alpha.', half: true };
 const scale: Field = {
   id: 'scale',
   label: 'Output scale',
-  type: 'select',
+  type: 'segmented',
   value: '2',
   half: true,
   options: [
@@ -171,11 +171,14 @@ export const imageTools: Tool[] = [
     kind: 'file',
     file: IMG,
     action: 'Convert image',
+    layout: 'split',
+    sourcePreview: 'image',
+    compare: 'image',
     fields: [
       {
         id: 'format',
         label: 'Output format',
-        type: 'select',
+        type: 'segmented',
         value: 'image/png',
         options: [
           { value: 'image/png', label: 'PNG' },
@@ -197,15 +200,18 @@ export const imageTools: Tool[] = [
     file: IMG,
     action: 'Resize image',
     featured: true,
+    layout: 'split',
+    sourcePreview: 'image',
+    compare: 'image',
     fields: [
       { id: 'width', label: 'Width', type: 'number', placeholder: 'Auto', min: 1, step: 1, suffix: ' px', half: true },
       { id: 'height', label: 'Height', type: 'number', placeholder: 'Auto', min: 1, step: 1, suffix: ' px', half: true },
-      { id: 'percent', label: 'Or scale by', type: 'range', min: 10, max: 400, step: 5, value: 100, suffix: '%', help: 'Overrides the pixel values when set below or above 100%.' },
+      { id: 'percent', label: 'Or scale by', type: 'slider', min: 10, max: 400, step: 5, value: 100, display: 'percent', help: 'Overrides the pixel values when set below or above 100%.' },
       { id: 'keepAspect', label: 'Keep aspect ratio', type: 'checkbox', value: true, help: 'Fits the image inside both pixel values when both are set.' },
       {
         id: 'format',
         label: 'Output format',
-        type: 'select',
+        type: 'segmented',
         value: 'image/png',
         half: true,
         options: [
@@ -225,6 +231,9 @@ export const imageTools: Tool[] = [
     kind: 'file',
     file: IMG,
     action: 'Crop image',
+    layout: 'split',
+    sourcePreview: 'image',
+    compare: 'image',
     fields: [
       {
         id: 'aspect',
@@ -255,13 +264,16 @@ export const imageTools: Tool[] = [
     file: IMG,
     action: 'Compress image',
     featured: true,
+    layout: 'split',
+    sourcePreview: 'image',
+    compare: 'image',
     fields: [
       quality,
       { id: 'maxSide', label: 'Maximum long edge', type: 'number', value: 0, min: 0, step: 100, suffix: ' px', help: 'Set 0 to keep the original dimensions.' },
       {
         id: 'format',
         label: 'Output format',
-        type: 'select',
+        type: 'segmented',
         value: 'image/webp',
         options: [
           { value: 'image/webp', label: 'WebP - smallest' },
@@ -279,11 +291,14 @@ export const imageTools: Tool[] = [
     kind: 'file',
     file: IMG,
     action: 'Rotate image',
+    layout: 'split',
+    sourcePreview: 'image',
+    compare: 'image',
     fields: [
       {
         id: 'angle',
         label: 'Rotation',
-        type: 'select',
+        type: 'segmented',
         value: '90',
         options: [
           { value: '90', label: '90 degrees clockwise' },
@@ -302,11 +317,14 @@ export const imageTools: Tool[] = [
     kind: 'file',
     file: IMG,
     action: 'Flip image',
+    layout: 'split',
+    sourcePreview: 'image',
+    compare: 'image',
     fields: [
       {
         id: 'direction',
         label: 'Flip direction',
-        type: 'select',
+        type: 'segmented',
         value: 'horizontal',
         options: [
           { value: 'horizontal', label: 'Horizontal' },
@@ -324,6 +342,9 @@ export const imageTools: Tool[] = [
     kind: 'file',
     file: IMG,
     action: 'Apply grayscale',
+    layout: 'split',
+    sourcePreview: 'image',
+    compare: 'image',
   },
   {
     slug: 'sepia-filter',
@@ -333,6 +354,9 @@ export const imageTools: Tool[] = [
     kind: 'file',
     file: IMG,
     action: 'Apply sepia',
+    layout: 'split',
+    sourcePreview: 'image',
+    compare: 'image',
   },
   {
     slug: 'invert-image',
@@ -342,6 +366,9 @@ export const imageTools: Tool[] = [
     kind: 'file',
     file: IMG,
     action: 'Invert colours',
+    layout: 'split',
+    sourcePreview: 'image',
+    compare: 'image',
   },
   {
     slug: 'blur-image',
@@ -351,6 +378,9 @@ export const imageTools: Tool[] = [
     kind: 'file',
     file: IMG,
     action: 'Blur image',
+    layout: 'split',
+    sourcePreview: 'image',
+    compare: 'image',
     fields: [
       { id: 'radius', label: 'Blur radius', type: 'range', min: 1, max: 30, step: 1, value: 6, suffix: ' px' },
     ],
@@ -363,6 +393,9 @@ export const imageTools: Tool[] = [
     kind: 'file',
     file: IMG,
     action: 'Sharpen image',
+    layout: 'split',
+    sourcePreview: 'image',
+    compare: 'image',
     fields: [
       { id: 'amount', label: 'Strength', type: 'range', min: 10, max: 200, step: 10, value: 60, suffix: '%' },
     ],
@@ -375,6 +408,9 @@ export const imageTools: Tool[] = [
     kind: 'file',
     file: IMG,
     action: 'Pixelate image',
+    layout: 'split',
+    sourcePreview: 'image',
+    compare: 'image',
     fields: [
       { id: 'size', label: 'Pixel block size', type: 'range', min: 4, max: 40, step: 2, value: 12, suffix: ' px' },
     ],
@@ -387,6 +423,9 @@ export const imageTools: Tool[] = [
     kind: 'file',
     file: IMG,
     action: 'Round corners',
+    layout: 'split',
+    sourcePreview: 'image',
+    compare: 'image',
     fields: [
       { id: 'radius', label: 'Corner radius', type: 'range', min: 2, max: 50, step: 2, value: 16, suffix: '%' },
       background,
@@ -400,6 +439,9 @@ export const imageTools: Tool[] = [
     kind: 'file',
     file: IMG,
     action: 'Crop to circle',
+    layout: 'split',
+    sourcePreview: 'image',
+    compare: 'image',
     fields: [background],
   },
   {
@@ -410,6 +452,9 @@ export const imageTools: Tool[] = [
     kind: 'file',
     file: IMG,
     action: 'Add border',
+    layout: 'split',
+    sourcePreview: 'image',
+    compare: 'image',
     fields: [
       { id: 'width', label: 'Border width', type: 'range', min: 1, max: 64, step: 1, value: 8, suffix: ' px', half: true },
       { id: 'color', label: 'Border colour', type: 'color', value: '#22c55e', half: true },

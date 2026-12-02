@@ -86,7 +86,7 @@ const schema = [
 <Layout title={title} description={description} canonicalUrl={canonicalUrl} jsonLd={schema}>
   <Header />
   <main class="min-h-screen bg-[#0E0F10] px-5 pb-24 pt-[104px] text-[#E5E5E5] md:px-8 md:pt-[120px] lg:px-10">
-    <div class="mx-auto w-full max-w-[960px]">
+    <div class={'mx-auto w-full ' + (tool.layout === 'split' ? 'max-w-[1040px]' : 'max-w-[960px]')}>
       <nav aria-label="Breadcrumb" class="mb-8 flex flex-wrap items-center gap-2.5 text-[11px] text-neutral-500">
         <a href="/" class="no-underline transition-colors hover:text-white">Home</a>
         <span class="text-neutral-800" aria-hidden="true">/</span>
