@@ -50,43 +50,81 @@ async function loadFile(ctx: RunContext): Promise<{ file: File; doc: any; bytes:
 }
 
 export const editRunners: Record<string, (ctx: RunContext) => Promise<RunResult>> = {
-  async 'compress-pdf'(ctx) {
-    const { file } = await loadFile(ctx);
-    const level = s(ctx.values.level, 'balanced');
-    const dpi = n(ctx.values.dpi, 150);
-    ctx.progress('Reading document');
-    assertNotAborted(ctx.signal);
-    if (level === 'strong') {
-      const bytes = await rasterizeToPdf(file, { scale: dpi / 72, quality: 0.7 }, ctx.progress, ctx.signal);
-      return {
-        kind: 'file',
-        blob: pdfBlob(bytes),
-        name: outputName(file.name, '-compressed', 'pdf'),
-        preview: 'pdf',
-        meta: metaSize(file.size, bytes.length).concat([{ label: 'Mode', value: 'Rasterised at ' + dpi + ' DPI' }]),
-        note: 'Strong compression rebuilds every page as an image. Text is no longer selectable in the result.',
-      };
-    }
-    const doc = await openDocument(new Uint8Array(await file.arrayBuffer()));
-    ctx.progress('Rebuilding document structure');
-    stripMetadata(doc);
-    if (level === 'balanced') {
-      try {
-        doc.getForm().flatten();
-      } catch {
-        /* no form fields */
-      }
-    }
-    const bytes = await saveDocument(doc);
-    return {
-      kind: 'file',
-      blob: pdfBlob(bytes),
-      name: outputName(file.name, '-compressed', 'pdf'),
-      preview: 'pdf',
-      meta: metaSize(file.size, bytes.length).concat([{ label: 'Pages', value: String(doc.getPageCount()) }]),
-      note: bytes.length >= file.size ? 'This document was already tightly packed. Strong mode rasterises pages, which can help image-heavy files but may make text-only files larger.' : undefined,
-    };
-  },
+ async 'compress-pdf'(ctx) {
+ const { file } = await loadFile(ctx);
+ const level = s(ctx.values.level, 'balanced');
+ const dpi = n(ctx.values.dpi, 150);
+ ctx.progress('Reading document');
+ assertNotAborted(ctx.signal);
+ if (level === 'strong') {
+ const bytes = await rasterizeToPdf(file, { scale: dpi / 72, quality: 0.72 }, ctx.progress, ctx.signal);
+ return {
+ kind: 'file',
+ blob: pdfBlob(bytes),
+ name: outputName(file.name, '-compressed', 'pdf'),
+ preview: 'pdf',
+ meta: metaSize(file.size, bytes.length).concat([{ label: 'Mode', value: 'Rasterised at ' + dpi + ' DPI' }]),
+ note: 'Strong compression rebuilds every page as an image. Text is no longer selectable in the result.',
+ };
+ }
+
+ const doc = await openDocument(new Uint8Array(await file.arrayBuffer()));
+ ctx.progress('Rebuilding document structure');
+ stripMetadata(doc);
+ if (level === 'balanced') {
+ try {
+ doc.getForm().flatten();
+ } catch {
+ /* no form fields */
+ }
+ }
+
+ const { optimizePdf } = await import('./pdf-optimize');
+ const normal = await saveDocument(doc);
+ let best = normal;
+ let recompressed = 0;
+ let embeddedImages = 0;
+ let rasterised = false;
+
+ if (level === 'balanced') {
+ const optimised = await optimizePdf(doc, ctx.progress, ctx.signal, { level: 'balanced', quality: 0.66 });
+ embeddedImages = optimised.embeddedImages;
+ if (optimised.bytes.length < best.length) {
+ best = optimised.bytes;
+ recompressed = optimised.imagesRecompressed;
+ }
+ // If image streams are in a format we cannot rewrite, or barely shrink, fall back
+ // to rebuilding pages only when that actually produces a materially smaller file.
+ if (embeddedImages > 0 && best.length > file.size * 0.88) {
+ const raster = await rasterizeToPdf(file, { scale: 140 / 72, quality: 0.64 }, ctx.progress, ctx.signal);
+ if (raster.length < best.length * 0.94) {
+ best = raster;
+ rasterised = true;
+ recompressed = 0;
+ }
+ }
+ }
+
+ const notes: string[] = [];
+ if (rasterised) notes.push('Pages were rebuilt as optimised images because the embedded images could not be reduced in place. Text is no longer selectable.');
+ if (recompressed > 0) notes.push(recompressed + (recompressed === 1 ? ' image was' : ' images were') + ' recompressed. Text and vectors stay sharp.');
+ if (best.length >= file.size) notes.push('This document is already close to its smallest size. Strong mode rebuilds pages as images and can still help.');
+ else if (recompressed === 0 && !rasterised && embeddedImages === 0) notes.push('No photographs were found. The saving comes from rewriting the document structure.');
+
+ const metrics = metaSize(file.size, best.length).concat([{ label: 'Pages', value: String(doc.getPageCount()) }]);
+ if (recompressed > 0) metrics.push({ label: 'Images recompressed', value: String(recompressed) });
+ if (rasterised) metrics.push({ label: 'Mode', value: 'Pages rebuilt at 140 DPI' });
+
+ return {
+ kind: 'file',
+ blob: pdfBlob(best),
+ name: outputName(file.name, '-compressed', 'pdf'),
+ preview: 'pdf',
+ meta: metrics,
+ note: notes.length ? notes.join(' ') : undefined,
+ };
+ },
+
 
   async 'merge-pdf'(ctx) {
     if (ctx.files.length < 2) throw new Error('Add at least two PDF files to merge.');

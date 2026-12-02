@@ -8,7 +8,7 @@ export const pdfTools: Tool[] = [
     slug: 'compress-pdf',
     name: 'Compress PDF',
     category: 'pdf',
-    desc: 'Shrink PDF file size in your browser by cleaning document structure or rebuilding pages as optimised images.',
+    desc: 'Shrink PDF file size in your browser by recompressing large images while keeping text and vectors sharp.',
     kind: 'file',
     file: PDF,
     action: 'Compress PDF',
@@ -25,7 +25,7 @@ export const pdfTools: Tool[] = [
           { value: 'balanced', label: 'Balanced' },
           { value: 'strong', label: 'Strong' },
         ],
-        help: 'Light trims structure only. Strong rebuilds pages as images at the resolution below.',
+        help: 'Balanced recompresses large photos in place. Strong rebuilds every page as an image at the resolution below.',
       },
       {
         id: 'dpi',
