@@ -263,13 +263,24 @@ const schema = [
       apply();
     });
 
+    function fillViewport() {
+      if (!hasMore || !sentinel) return;
+      const rect = sentinel.getBoundingClientRect();
+      if (rect.top > window.innerHeight + 700) return;
+      limit += PAGE;
+      apply();
+      window.requestAnimationFrame(fillViewport);
+    }
+
     const loadObserver = new IntersectionObserver((entries) => {
       if (!hasMore || !entries.some((entry) => entry.isIntersecting)) return;
       limit += PAGE;
       apply();
+      window.requestAnimationFrame(fillViewport);
     }, { rootMargin: '700px 0px' });
 
     if (sentinel) loadObserver.observe(sentinel);
+    window.requestAnimationFrame(fillViewport);
 
     document.addEventListener('keydown', (event) => {
       if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
