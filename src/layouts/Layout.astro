@@ -142,11 +142,31 @@ const mergedJsonLd = jsonLd
     <!-- JSON-LD Structured Data for Rich Snippets -->
     <script type="application/ld+json" set:html={JSON.stringify(mergedJsonLd)} />
   </head>
-  <body class="bg-[#0E0F10] text-[#E5E5E5] antialiased selection:bg-[#22c55e] selection:text-black">
+  <body class="text-[#E5E5E5] antialiased selection:bg-[#22c55e] selection:text-black">
+    <div id="site-bg" class="site-bg" aria-hidden="true"></div>
     <slot />
     <script>
       import { initFavoriteButtons } from '../scripts/library';
+      import { mountGrainient } from '../scripts/grainient';
       initFavoriteButtons();
+
+      const bg = document.getElementById('site-bg');
+      if (bg) {
+        mountGrainient(bg, {
+          colors: ['#0E0F10', '#06130a', '#0d6e38', '#22c55e', '#bbf7d0'],
+          type: 'linear',
+          angle: 35,
+          flow: 0.5,
+          silk: 0.25,
+          speed: 0.5,
+          grainAmount: 0.05,
+          stir: 0.6,
+        });
+      }
+
+      if (import.meta.env.DEV) {
+        import('../scripts/agentation').then(({ mountAgentation }) => mountAgentation());
+      }
     </script>
   </body>
 </html>

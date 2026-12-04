@@ -4,7 +4,7 @@ import { Plus } from 'lucide-astro';
 const faqs = [
   { q: 'Are my files uploaded to a server?', a: 'No. File tools open the file with browser APIs and process it in memory on your device. There is no upload endpoint, no queue and no copy of the file on our side.' },
   { q: 'Which tools use the network?', a: 'IP lookup, DNS, WHOIS and the internet speed test send a direct request from your browser to a public service. They send a domain, IP address or a test download request, never a document. Every other tool works on local input.' },
-  { q: 'What is the file size limit?', a: 'Each file is capped at 400 MB. The real ceiling is your browser memory: very large PDFs or images can fail on a phone even when they are under the cap. If a run fails, try a smaller file or close other tabs.' },
+  { q: 'What is the file size limit?', a: 'There is no fixed site-wide upload cap. The practical limit depends on browser and device memory, the file format and the tool. Very large or complex files may fail, especially on phones; if that happens, try a smaller file or close other tabs.' },
   { q: 'Is HateMyPDF free?', a: 'Yes. There is no account, no trial, no watermark, no daily quota and no paywalled export. Every tool in the catalog is available without signing in.' },
   { q: 'Does it work offline?', a: 'Not reliably. The page, its scripts and some libraries load from the network the first time. Once a tool is open it may keep working offline, but we do not promise offline operation.' },
   { q: 'What analytics do you collect?', a: 'We use a page-view analytics tag to count visits to pages and tools. It does not receive file names, file contents or text you type into a tool. We do not run advertising scripts or sell data.' },
@@ -13,7 +13,7 @@ const faqs = [
 ];
 ---
 
-<section id="faq" class="bg-[#0E0F10] px-5 py-20 md:px-8 md:py-24 lg:px-10">
+<section id="faq" class="px-5 py-20 md:px-8 md:py-24 lg:px-10">
   <div class="mx-auto grid w-full max-w-[1180px] gap-10 lg:grid-cols-[0.7fr_1.3fr] lg:gap-20">
     <div class="lg:sticky lg:top-28 lg:self-start">
       <h2 class="text-[32px] font-semibold leading-[1.05] tracking-[-0.045em] text-white sm:text-[42px]">

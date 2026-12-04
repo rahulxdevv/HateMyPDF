@@ -1,0 +1,30 @@
+---
+/**
+ * Gradient action button.
+ *
+ * Keeps a real <a> or <button> for links and accessibility while applying the
+ * shared primary/secondary gradient treatment from globals.css.
+ */
+interface Props {
+  href?: string;
+  type?: 'button' | 'submit' | 'reset';
+  variant?: 'primary' | 'secondary';
+  class?: string;
+  disabled?: boolean;
+  [key: string]: unknown;
+}
+
+const { href, type = 'button', variant = 'primary', class: className = '', disabled = false, ...rest } = Astro.props;
+const Tag = href ? 'a' : 'button';
+---
+
+<Tag
+  href={href}
+  type={href ? undefined : type}
+  disabled={href ? undefined : disabled}
+  aria-disabled={href && disabled ? 'true' : undefined}
+  class:list={['gradient-button', `gradient-button--${variant}`, className]}
+  {...rest}
+>
+  <slot />
+</Tag>

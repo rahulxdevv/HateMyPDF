@@ -1,10 +1,8 @@
 /* Browser-side helpers shared by every HateMyPDF tool engine. */
 
-export const MAX_FILE_BYTES = 400 * 1024 * 1024;
-
 export function formatBytes(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return '0 B';
-  const units = ['B', 'KB', 'MB', 'GB'];
+  const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
   const index = Math.min(Math.floor(Math.log(value) / Math.log(1024)), units.length - 1);
   const size = value / Math.pow(1024, index);
   return `${size >= 10 || index === 0 ? Math.round(size) : size.toFixed(1)} ${units[index]}`;

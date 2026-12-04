@@ -54,7 +54,7 @@ const schema = [
 
 <Layout title={title} description={description} canonicalUrl={canonicalUrl} jsonLd={schema}>
   <Header />
-  <main class="min-h-screen bg-[#0E0F10] pb-24 pt-[104px] text-[#E5E5E5] md:pt-[120px]">
+  <main class="min-h-screen pb-24 pt-[104px] text-[#E5E5E5] md:pt-[120px]">
     <section class="px-5 md:px-8 lg:px-10">
       <div class="mx-auto w-full max-w-[1180px]">
         <div class="mx-auto max-w-2xl text-center">
@@ -127,7 +127,7 @@ const schema = [
               ))}
           </div>
 
-          <div class="sticky top-[68px] z-20 -mx-1 bg-[#0E0F10] px-1 py-3">
+          <div class="sticky top-[68px] z-20 -mx-1 bg-transparent px-1 py-3">
             <div class="relative">
               <Search class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" stroke-width={1.75} />
               <label for="tool-search" class="sr-only">Search tools</label>
@@ -136,7 +136,7 @@ const schema = [
                 type="search"
                 autocomplete="off"
                 placeholder={`Search all ${totalTools} tools by name or task`}
-                class="tool-search-input h-11 w-full rounded-xl border border-white/[0.09] bg-[#111214] pl-10 pr-20 text-[12.5px] text-white placeholder:text-neutral-600 transition-colors focus:border-[#22c55e]/45 focus:outline-none"
+                class="tool-search-input h-11 w-full rounded-xl border border-white/[0.09] bg-transparent pl-10 pr-20 text-[12.5px] text-white placeholder:text-neutral-600 transition-colors focus:border-[#22c55e]/45 focus:outline-none"
               />
               <div class="absolute right-2.5 top-1/2 flex -translate-y-1/2 items-center gap-1.5">
                 <button type="button" data-clear-search class="hidden h-7 w-7 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-white/[0.05] hover:text-white" aria-label="Clear search">
@@ -147,7 +147,7 @@ const schema = [
             </div>
           </div>
 
-          <div class="pt-2 text-left">
+          <div data-tool-results class="pt-2 text-left">
             <h2 data-context-title class="text-[24px] font-semibold tracking-[-0.035em] text-white">All {totalTools} tools</h2>
           </div>
 
@@ -160,6 +160,9 @@ const schema = [
               <button type="button" data-clear-recent class="shrink-0 rounded-md px-2 py-1 text-[10.5px] font-medium text-neutral-500 transition-colors hover:bg-white/[0.05] hover:text-white">Clear all</button>
             </div>
             <div class="divide-y divide-white/[0.05]" data-recent-list></div>
+            <div class="hidden border-t border-white/[0.07] px-4 py-3" data-recent-more-wrap>
+              <a href="/recent" data-recent-more class="inline-flex items-center text-[11.5px] font-medium text-[#22c55e] transition-colors hover:text-[#4ade80]">Show more recent files</a>
+            </div>
           </section>
 
           <div class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-grid aria-live="polite">
@@ -198,6 +201,36 @@ const schema = [
       background: rgba(34, 197, 94, 0.08);
       color: #22c55e;
     }
+    [data-grid] {
+      transition: opacity 160ms ease;
+    }
+    [data-grid].is-swapping {
+      opacity: 0;
+    }
+    [data-tool-card].tool-enter {
+      animation: tool-card-enter 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    @keyframes tool-card-enter {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      [data-grid] {
+        transition: none;
+      }
+      [data-grid].is-swapping {
+        opacity: 1;
+      }
+      [data-tool-card].tool-enter {
+        animation: none;
+      }
+    }
   </style>
 
   <script type="application/json" id="tool-lookup" set:html={JSON.stringify(toolIndex).replace(/</g, '\\u003c')} />
@@ -215,6 +248,9 @@ const schema = [
     const emptyTitle = document.querySelector<HTMLElement>('[data-empty-title]');
     const emptyDesc = document.querySelector<HTMLElement>('[data-empty-desc]');
     const sentinel = document.querySelector<HTMLElement>('[data-sentinel]');
+    const grid = document.querySelector<HTMLElement>('[data-grid]');
+    const resultsTop = document.querySelector<HTMLElement>('[data-tool-results]');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let hasMore = false;
     const clearButton = document.querySelector<HTMLButtonElement>('[data-clear-search]');
     const PAGE = 18;
@@ -224,6 +260,7 @@ const schema = [
     const recentWrap = document.querySelector<HTMLElement>('[data-recent-wrap]');
     const recentList = document.querySelector<HTMLElement>('[data-recent-list]');
     const recentCount = document.querySelector<HTMLElement>('[data-recent-count]');
+    const recentMoreWrap = document.querySelector<HTMLElement>('[data-recent-more-wrap]');
     const favoriteCount = document.querySelector<HTMLElement>('[data-favorites-count]');
     let recentEntries: RecentOutput[] = [];
 
@@ -236,7 +273,7 @@ const schema = [
       if (title) title.textContent = query ? 'Search results' : (active?.dataset.name || 'All tools');
     }
 
-    function apply() {
+    function apply(animate = false) {
       const query = (input?.value || '').trim().toLowerCase();
       let pool = cards;
       if (query) {
@@ -269,13 +306,138 @@ const schema = [
       hasMore = !query && pool.length > limit;
 
       clearButton?.classList.toggle('hidden', !query);
+
+      if (animate) animateCards(shown);
     }
 
-    function selectMode(next: string) {
+    function animateCards(shown: HTMLElement[]) {
+      if (reduceMotion) return;
+      shown.forEach((card, index) => {
+        card.classList.remove('tool-enter');
+        card.style.animationDelay = `${Math.min(index, 10) * 14}ms`;
+        card.classList.add('tool-enter');
+      });
+    }
+
+    grid?.addEventListener('animationend', (event) => {
+      const card = event.target as HTMLElement | null;
+      if (!card || !card.classList.contains('tool-enter')) return;
+      card.classList.remove('tool-enter');
+      card.style.animationDelay = '';
+    });
+
+    function resultsNeedsScroll() {
+      if (!resultsTop) return false;
+      return resultsTop.getBoundingClientRect().top < 140;
+    }
+
+    let scrollAnim = 0;
+
+    function cancelScrollAnim() {
+      if (!scrollAnim) return;
+      window.cancelAnimationFrame(scrollAnim);
+      scrollAnim = 0;
+    }
+
+    function animateScrollTo(targetY: number, done?: () => void) {
+      cancelScrollAnim();
+      const startY = window.scrollY;
+      const distance = targetY - startY;
+      if (Math.abs(distance) < 4) {
+        done?.();
+        return;
+      }
+      if (reduceMotion) {
+        window.scrollTo({ top: targetY, behavior: 'instant' });
+        done?.();
+        return;
+      }
+      const duration = Math.min(520, Math.max(240, Math.abs(distance) * 0.25));
+      const startedAt = performance.now();
+      const ease = (progress: number) => 1 - Math.pow(1 - progress, 3);
+      const step = (now: number) => {
+        const progress = Math.min(1, (now - startedAt) / duration);
+        window.scrollTo({ top: startY + distance * ease(progress), behavior: 'instant' });
+        if (progress < 1) {
+          scrollAnim = window.requestAnimationFrame(step);
+        } else {
+          scrollAnim = 0;
+          done?.();
+        }
+      };
+      scrollAnim = window.requestAnimationFrame(step);
+    }
+
+    function scrollToResults(done?: () => void) {
+      if (!resultsTop) {
+        done?.();
+        return;
+      }
+      const targetY = window.scrollY + resultsTop.getBoundingClientRect().top - 148;
+      animateScrollTo(Math.max(0, targetY), done);
+    }
+
+    ['wheel', 'touchstart', 'keydown'].forEach((type) => {
+      window.addEventListener(type, cancelScrollAnim, { passive: true });
+    });
+
+    let swapId = 0;
+    let gridPinned = false;
+
+    function pinGrid() {
+      if (!grid || gridPinned) return;
+      grid.style.minHeight = `${grid.offsetHeight}px`;
+      gridPinned = true;
+    }
+
+    function unpinGrid() {
+      if (!gridPinned) return;
+      gridPinned = false;
+      if (grid) grid.style.minHeight = '';
+    }
+
+    function selectMode(next: string, origin?: HTMLElement) {
+      const changed = next !== mode || Boolean(input?.value);
+      if (!changed) {
+        if (origin && resultsNeedsScroll()) scrollToResults();
+        return;
+      }
+
+      cancelScrollAnim();
       mode = next;
       limit = PAGE;
       if (input && input.value) input.value = '';
-      apply();
+
+      const shouldScroll = Boolean(origin) && resultsNeedsScroll();
+      const id = ++swapId;
+
+      if (!grid || reduceMotion) {
+        unpinGrid();
+        apply(true);
+        if (shouldScroll) scrollToResults();
+        return;
+      }
+
+      if (shouldScroll) pinGrid();
+      else unpinGrid();
+
+      grid.classList.add('is-swapping');
+      window.setTimeout(() => {
+        if (id !== swapId) return;
+        apply(true);
+        if (shouldScroll) {
+          scrollToResults(() => {
+            if (id === swapId) unpinGrid();
+          });
+          window.setTimeout(() => {
+            if (id === swapId) unpinGrid();
+          }, 1400);
+        }
+        window.requestAnimationFrame(() => {
+          if (id !== swapId) return;
+          grid.classList.remove('is-swapping');
+        });
+      }, 140);
     }
 
     function syncFavoriteCount() {
@@ -287,7 +449,8 @@ const schema = [
       recentList.replaceChildren();
       if (recentCount) recentCount.textContent = String(recentEntries.length);
       recentWrap.classList.toggle('hidden', recentEntries.length === 0);
-      for (const entry of recentEntries) {
+      recentMoreWrap?.classList.toggle('hidden', recentEntries.length <= 2);
+      for (const entry of recentEntries.slice(0, 2)) {
         const row = document.createElement('div');
         row.className = 'flex flex-wrap items-center gap-3 px-4 py-3';
         const info = document.createElement('div');
@@ -366,7 +529,7 @@ const schema = [
     });
 
     navButtons.forEach((button) => {
-      button.addEventListener('click', () => selectMode(button.dataset.mode || 'all'));
+      button.addEventListener('click', () => selectMode(button.dataset.mode || 'all', button));
     });
 
     clearButton?.addEventListener('click', () => {

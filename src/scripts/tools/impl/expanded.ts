@@ -99,6 +99,39 @@ function stringifyCsv(rows: string[][], delimiter: string): string {
   return rows.map((row) => row.map((cell) => quoteCsv(cell, delimiter)).join(delimiter)).join('\n');
 }
 
+function inferZodSchema(values: unknown[], depth = 0): string {
+  if (depth > 24) return 'z.unknown()';
+  const nullable = values.some((value) => value === null);
+  const present = values.filter((value) => value !== null && value !== undefined);
+  if (!present.length) return 'z.null()';
+
+  const kinds = new Set(present.map((value) => Array.isArray(value) ? 'array' : typeof value));
+  const schemas: string[] = [];
+  for (const kind of kinds) {
+    const group = present.filter((value) => (Array.isArray(value) ? 'array' : typeof value) === kind);
+    if (kind === 'string') schemas.push('z.string()');
+    else if (kind === 'number') schemas.push('z.number()');
+    else if (kind === 'boolean') schemas.push('z.boolean()');
+    else if (kind === 'array') {
+      const items = group.flatMap((value) => value as unknown[]);
+      schemas.push('z.array(' + (items.length ? inferZodSchema(items, depth + 1) : 'z.unknown()') + ')');
+    } else if (kind === 'object') {
+      const objects = group as Record<string, unknown>[];
+      const keys = [...new Set(objects.flatMap((value) => Object.keys(value)))];
+      const indent = ' '.repeat((depth + 1) * 2);
+      const closingIndent = ' '.repeat(depth * 2);
+      const fields = keys.map((key) => {
+        const samples = objects.filter((value) => Object.prototype.hasOwnProperty.call(value, key)).map((value) => value[key]);
+        const optional = samples.length < objects.length ? '.optional()' : '';
+        return indent + JSON.stringify(key) + ': ' + inferZodSchema(samples, depth + 1) + optional + ',';
+      });
+      schemas.push(fields.length ? 'z.object({\n' + fields.join('\n') + '\n' + closingIndent + '})' : 'z.object({})');
+    } else schemas.push('z.unknown()');
+  }
+  const schema = schemas.length === 1 ? schemas[0] : 'z.union([' + schemas.join(', ') + '])';
+  return nullable ? schema + '.nullable()' : schema;
+}
+
 async function readTable(ctx: RunContext): Promise<TableData> {
   const file = ctx.files[0];
   if (!file) throw new Error('Choose a CSV file first.');
@@ -412,6 +445,79 @@ export const expandedRunners: Record<string, (ctx: RunContext) => Promise<RunRes
         { label: 'Output size', value: formatBytes(blob.size) },
       ],
       note: 'The chart is a self-contained SVG. Only the first 60 numeric rows are plotted.',
+    };
+  },
+
+  async 'csv-pivot-table'(ctx) {
+    const table = await readTable(ctx);
+    if (!table.rows.length) throw new Error('This CSV has no data rows to summarize.');
+    const groupIndex = columnIndex(ctx.values.groupBy, table);
+    if (groupIndex < 0) throw new Error('Choose a column to group by.');
+    const operation = s(ctx.values.operation, 'count');
+    const valueIndex = operation === 'count' ? -1 : columnIndex(ctx.values.valueColumn, table);
+    if (operation !== 'count' && valueIndex < 0) throw new Error('Choose a values column to summarize.');
+    const groups = new Map<string, { count: number; values: number[] }>();
+    for (const row of table.rows) {
+      const key = row[groupIndex] || '(blank)';
+      let group = groups.get(key);
+      if (!group) {
+        group = { count: 0, values: [] };
+        groups.set(key, group);
+      }
+      group.count += 1;
+      if (valueIndex >= 0) {
+        const parsed = Number.parseFloat(row[valueIndex].replace(/[$,%\s,]/g, ''));
+        if (Number.isFinite(parsed)) group.values.push(parsed);
+      }
+    }
+    const labels: Record<string, string> = { count: 'Row count', sum: 'Sum', average: 'Average', min: 'Minimum', max: 'Maximum' };
+    const rows = [...groups.entries()].sort(([left], [right]) => left.localeCompare(right)).map(([key, group]) => {
+      let result: number;
+      if (operation === 'count') result = group.count;
+      else {
+        if (!group.values.length) return [key, ''];
+        if (operation === 'sum') result = group.values.reduce((total, value) => total + value, 0);
+        else if (operation === 'average') result = group.values.reduce((total, value) => total + value, 0) / group.values.length;
+        else if (operation === 'min') result = Math.min(...group.values);
+        else result = Math.max(...group.values);
+      }
+      return [key, Number(result.toFixed(6))];
+    });
+    if (operation !== 'count' && !rows.some((row) => typeof row[1] === 'number')) {
+      throw new Error('The selected values column has no numeric values to summarize.');
+    }
+    const numericCount = [...groups.values()].reduce((total, group) => total + group.values.length, 0);
+    return {
+      kind: 'table',
+      columns: [table.header[groupIndex], operation === 'count' ? 'Row count' : labels[operation] + ' of ' + table.header[valueIndex]],
+      rows,
+      label: 'Pivot table',
+      meta: [
+        { label: 'Groups', value: String(groups.size) },
+        { label: 'Rows summarized', value: String(table.rows.length) },
+        ...(operation === 'count' ? [] : [{ label: 'Numeric values', value: String(numericCount) }]),
+      ],
+      note: operation === 'count' ? 'Rows are grouped by ' + table.header[groupIndex] + '.' : 'Non-numeric cells in the values column are skipped.',
+    };
+  },
+
+  async 'json-to-zod'(ctx) {
+    const input = s(ctx.values.input);
+    let sample: unknown;
+    try {
+      sample = JSON.parse(input);
+    } catch (error) {
+      throw new Error('Enter valid JSON. ' + (error instanceof Error ? error.message : ''));
+    }
+    const output = "import { z } from 'zod';\n\nexport const schema = " + inferZodSchema([sample]) + ";\nexport type Schema = z.infer<typeof schema>;";
+    return {
+      kind: 'text', text: output, label: 'Zod schema', language: 'typescript',
+      downloadName: 'hatemypdf-schema.ts', mime: 'text/plain',
+      meta: [
+        { label: 'Root type', value: Array.isArray(sample) ? 'Array' : sample === null ? 'Null' : typeof sample === 'object' ? 'Object' : typeof sample },
+        { label: 'Lines', value: String(output.split('\n').length) },
+      ],
+      note: 'Types are inferred from the sample. Add optional fields or validation constraints to match your full data model.',
     };
   },
 

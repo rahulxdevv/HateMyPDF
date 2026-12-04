@@ -2,7 +2,8 @@
 import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import { Search, House, LayoutGrid, FileArchive, Image, Code2 } from 'lucide-astro';
+import GradientButton from '../components/GradientButton.astro';
+import { Search, House, FileArchive, Image, Code2 } from 'lucide-astro';
 import { totalTools } from '../data/tools/index';
 
 const popularTools = [
@@ -19,7 +20,7 @@ const popularTools = [
   noindex={true}
 >
   <Header />
-  <main class="min-h-screen bg-[#0E0F10] px-5 pb-24 pt-[104px] text-[#E5E5E5] md:px-8 md:pt-[120px] lg:px-10">
+  <main class="min-h-screen px-5 pb-24 pt-[104px] text-[#E5E5E5] md:px-8 md:pt-[120px] lg:px-10">
     <div class="mx-auto flex w-full max-w-[760px] flex-col items-center text-center">
       <p class="select-none text-[72px] font-semibold leading-none tracking-[-0.06em] text-white/[0.07] sm:text-[96px]" aria-hidden="true">404</p>
       <h1 class="mt-2 text-[36px] font-semibold leading-[1.02] tracking-[-0.045em] text-white sm:text-[48px]">
@@ -59,10 +60,9 @@ const popularTools = [
       </div>
 
       <div class="mt-10 flex flex-col items-center gap-3 sm:flex-row">
-        <a href="/tools" class="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#22c55e] px-5 text-[12.5px] font-semibold text-[#06130a] no-underline transition-colors hover:bg-[#4ade80]">
-          <LayoutGrid class="h-4 w-4" stroke-width={1.9} />
+        <GradientButton href="/tools" class="inline-flex h-11 items-center justify-center rounded-lg px-5 text-[12.5px] font-semibold text-[#06130a] no-underline">
           Browse all {totalTools} tools
-        </a>
+        </GradientButton>
         <a href="/" class="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-white/[0.10] bg-white/[0.025] px-5 text-[12.5px] font-medium text-[#E5E5E5] no-underline transition-colors hover:border-white/[0.18] hover:bg-white/[0.05]">
           <House class="h-4 w-4 text-neutral-400" stroke-width={1.75} />
           Back to homepage

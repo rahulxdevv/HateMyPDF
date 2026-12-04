@@ -12,7 +12,7 @@ const primaryIds = new Set(primary.map((group) => group.id));
 const secondary = categories.filter((category) => !primaryIds.has(category.id));
 ---
 
-<section id="tools" class="scroll-mt-[68px] bg-[#0E0F10] px-5 pb-20 pt-14 md:px-8 md:pb-24 md:pt-16 lg:px-10">
+<section id="tools" class="scroll-mt-[68px] px-5 pb-20 pt-14 md:px-8 md:pb-24 md:pt-16 lg:px-10">
   <div class="mx-auto w-full max-w-[1180px]">
     <div class="max-w-[760px]">
       <h2 class="text-[32px] font-semibold leading-[1.05] tracking-[-0.045em] text-white sm:text-[44px]">The work you already do,<br class="hidden sm:block" />{' '}minus the upload.</h2>
@@ -23,20 +23,30 @@ const secondary = categories.filter((category) => !primaryIds.has(category.id));
 
     <div class="mt-10 grid gap-3 md:grid-cols-3">
       {primary.map((group) => (
-        <div class="flex flex-col rounded-xl border border-white/[0.07] bg-[#111214] p-5 transition-colors hover:border-white/[0.12] sm:p-6">
-          <div class="flex items-center justify-between gap-3">
-            <CategoryIcon id={group.id} class="h-4 w-4 text-[#22c55e]" />
-            <span class="text-[10px] text-neutral-600">{counts[group.id] || 0} tools</span>
+        <div class="tool-group-card group flex flex-col rounded-xl border border-transparent p-5 sm:p-6">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex min-w-0 items-center gap-2.5">
+              <CategoryIcon id={group.id} class="h-4 w-4 shrink-0 text-[#22c55e]" />
+              <h3 class="truncate text-[16px] font-semibold leading-snug text-white">
+                <a href={group.href} class="no-underline transition-colors hover:text-[#86efac]">{group.name}</a>
+              </h3>
+            </div>
+            <span class="shrink-0 pt-0.5 text-[10px] tabular-nums text-neutral-600">{counts[group.id] || 0} tools</span>
           </div>
-          <h3 class="mt-4 text-[16px] font-semibold text-white">{group.name}</h3>
-          <p class="mt-2 text-[12px] leading-5 text-neutral-400">{group.copy}</p>
-          <div class="mt-5 flex flex-col gap-2">
-            {group.examples.map((slug) => {
-              const tool = getTool(slug);
-              return tool ? <a href={'/tools/' + tool.slug} class="text-[11.5px] text-neutral-400 no-underline transition-colors hover:text-white">{tool.name}</a> : null;
-            })}
+          <p class="mt-3 text-[12px] leading-5 text-neutral-400">{group.copy}</p>
+          <div class="mt-5 border-t border-white/[0.06] pt-3.5">
+            <div class="flex flex-col gap-1.5">
+              {group.examples.map((slug) => {
+                const tool = getTool(slug);
+                return tool ? <a href={'/tools/' + tool.slug} class="w-fit text-[11.5px] text-neutral-400 no-underline transition-colors hover:text-white">{tool.name}</a> : null;
+              })}
+            </div>
           </div>
-          <a href={group.href} class="mt-auto inline-flex pt-6 text-[11.5px] font-medium text-[#86efac] no-underline transition-colors hover:text-[#22c55e]">View the category</a>
+          <div class="mt-auto pt-6">
+            <a href={group.href} class="inline-flex h-9 w-full items-center justify-center rounded-lg border border-white/[0.10] bg-white/[0.025] px-4 text-[11.5px] font-medium text-neutral-200 no-underline transition-colors hover:border-white/[0.18] hover:bg-white/[0.05] hover:text-white">
+              View {group.name}
+            </a>
+          </div>
         </div>
       ))}
     </div>
@@ -56,4 +66,17 @@ const secondary = categories.filter((category) => !primaryIds.has(category.id));
         ))}
       </div>
     </div>  </div>
+<style>
+  .tool-group-card {
+    border-color: rgba(255, 255, 255, 0.07);
+    background: rgba(17, 18, 20, 0.22);
+    -webkit-backdrop-filter: blur(14px) saturate(1.35);
+    backdrop-filter: blur(14px) saturate(1.35);
+    transition: background-color 200ms ease, border-color 200ms ease;
+  }
+  .tool-group-card:hover {
+    border-color: rgba(255, 255, 255, 0.14);
+    background: rgba(21, 22, 25, 0.3);
+  }
+</style>
 </section>

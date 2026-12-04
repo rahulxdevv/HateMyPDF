@@ -1,0 +1,98 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+
+const siteUrl = Astro.site ? Astro.site.origin : 'https://pdf.rahulxdevv.com';
+const canonicalUrl = siteUrl + '/recent';
+const title = 'Recent files - HateMyPDF';
+const description = 'Outputs from your recent tool runs, kept locally in this browser so you can download them again.';
+---
+
+<Layout title={title} description={description} canonicalUrl={canonicalUrl}>
+  <Header />
+  <main class="min-h-screen pb-24 pt-[104px] text-[#E5E5E5] md:pt-[120px]">
+    <section class="px-5 md:px-8 lg:px-10">
+      <div class="mx-auto w-full max-w-[1180px]">
+        <nav aria-label="Breadcrumb" class="text-[11.5px] text-neutral-500">
+          <a href="/tools" class="transition-colors hover:text-white">All tools</a>
+          <span class="mx-1.5">/</span>
+          <span class="text-neutral-400">Recent files</span>
+        </nav>
+        <div class="mt-6 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 class="text-[36px] font-semibold leading-[1.04] tracking-[-0.045em] text-white sm:text-[48px]">Recent files</h1>
+            <p class="mt-3 max-w-xl text-[13px] leading-6 text-neutral-400">Saved locally in this browser. Download an output again without running the tool.</p>
+          </div>
+          <button type="button" data-clear-recent class="hidden shrink-0 rounded-md px-2 py-1 text-[11px] font-medium text-neutral-500 transition-colors hover:bg-white/[0.05] hover:text-white">Clear all</button>
+        </div>
+
+        <section class="mt-8 overflow-hidden rounded-xl border border-white/[0.07] bg-[#111214]">
+          <div class="divide-y divide-white/[0.05]" data-recent-list></div>
+          <p class="hidden px-4 py-10 text-center text-[12px] text-neutral-500" data-recent-empty>No recent files yet. Run a tool and its output will appear here.</p>
+        </section>
+      </div>
+    </section>
+  </main>
+  <Footer />
+
+  <script>
+    import { clearRecentOutputs, deleteRecentOutput, downloadBlob, formatBytes, formatWhen, listRecentOutputs, type RecentOutput } from '../scripts/library';
+
+    const list = document.querySelector<HTMLElement>('[data-recent-list]');
+    const empty = document.querySelector<HTMLElement>('[data-recent-empty]');
+    const clearButton = document.querySelector<HTMLElement>('[data-clear-recent]');
+    let entries: RecentOutput[] = [];
+
+    function render(): void {
+      if (!list) return;
+      list.replaceChildren();
+      empty?.classList.toggle('hidden', entries.length > 0);
+      clearButton?.classList.toggle('hidden', entries.length === 0);
+      for (const entry of entries) {
+        const row = document.createElement('div');
+        row.className = 'flex flex-wrap items-center gap-3 px-4 py-3.5';
+        const info = document.createElement('div');
+        info.className = 'min-w-0 flex-1';
+        const heading = document.createElement('p');
+        heading.className = 'truncate text-[12.5px] font-medium text-white';
+        heading.textContent = entry.toolName;
+        const detail = document.createElement('p');
+        detail.className = 'mt-0.5 truncate text-[10.5px] text-neutral-500';
+        detail.textContent = entry.fileName + ' / ' + formatBytes(entry.size) + ' / ' + formatWhen(entry.createdAt);
+        info.append(heading, detail);
+
+        const download = document.createElement('button');
+        download.type = 'button';
+        download.className = 'inline-flex h-8 items-center rounded-md border border-white/[0.09] px-2.5 text-[10.5px] font-medium text-neutral-300 transition-colors hover:border-white/[0.16] hover:text-white';
+        download.textContent = 'Download';
+        download.addEventListener('click', () => downloadBlob(entry.blob, entry.fileName));
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'inline-flex h-8 items-center rounded-md px-2.5 text-[10.5px] font-medium text-neutral-500 transition-colors hover:bg-white/[0.05] hover:text-white';
+        remove.setAttribute('aria-label', 'Remove ' + entry.fileName + ' from recent files');
+        remove.textContent = 'Remove';
+        remove.addEventListener('click', async () => {
+          if (entry.id !== undefined) await deleteRecentOutput(entry.id);
+          entries = entries.filter((item) => item !== entry);
+          render();
+        });
+
+        row.append(info, download, remove);
+        list.append(row);
+      }
+    }
+
+    clearButton?.addEventListener('click', async () => {
+      await clearRecentOutputs();
+      entries = [];
+      render();
+    });
+
+    listRecentOutputs(24).then((rows) => {
+      entries = rows;
+      render();
+    });
+  </script>
+</Layout>

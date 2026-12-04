@@ -1,7 +1,8 @@
 ---
-import { ChevronDown, Menu, X, Boxes, Info, FileText, BookOpen, ShieldCheck, Scale, Mail, Map, Bot, Rss } from 'lucide-astro';
+import { ChevronDown, Menu, X, Info, FileText, BookOpen, ShieldCheck, Scale, Mail, Map, Bot, Rss } from 'lucide-astro';
 import BrandMark from './BrandMark.astro';
 import CategoryIcon from './CategoryIcon.astro';
+import GradientButton from './GradientButton.astro';
 import { categories } from '../data/categories';
 import { counts, totalTools, featuredTools } from '../data/tools/index';
 
@@ -23,7 +24,7 @@ const resourceFiles = [
 ];
 ---
 
-<header id="site-header" class="fixed left-0 right-0 top-0 z-50 w-full bg-[#0E0F10]">
+<header id="site-header" class="fixed left-0 right-0 top-0 z-50 w-full bg-transparent">
   <div class="mx-auto flex h-[68px] w-full max-w-[1240px] items-center justify-between gap-5 px-5 md:px-8 lg:px-10">
     <a href="/" class="inline-flex shrink-0 items-center gap-2.5 text-[17px] font-semibold tracking-[-0.02em] text-white no-underline">
       <BrandMark class="h-7 w-7 shrink-0" />
@@ -60,10 +61,9 @@ const resourceFiles = [
     </nav>
 
     <div class="flex items-center gap-2.5">
-      <a href="/tools" class="inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-lg bg-[#22c55e] text-[12px] font-semibold text-[#06130a] no-underline transition-colors hover:bg-[#4ade80] sm:w-auto sm:px-3.5" aria-label="Browse tools">
-        <Boxes class="h-3.5 w-3.5" stroke-width={1.9} />
-        <span class="hidden sm:inline">Browse tools</span>
-      </a>
+      <GradientButton href="/tools" class="inline-flex h-9 items-center justify-center rounded-lg px-3 text-[12px] font-semibold text-[#06130a] no-underline whitespace-nowrap" aria-label="Browse tools">
+        Browse tools
+      </GradientButton>
       <button
         id="mobile-menu-btn"
         type="button"
@@ -155,7 +155,7 @@ const resourceFiles = [
     </div>
   </div>
 
-  <div id="mobile-menu" class="hidden h-[calc(100dvh-68px)] w-full flex-col overflow-y-auto overscroll-contain bg-[#0E0F10] px-5 pb-6 pt-3 md:hidden">
+  <div id="mobile-menu" class="mobile-menu-glass hidden h-[calc(100dvh-68px)] w-full flex-col overflow-y-auto overscroll-contain bg-[#0E0F10] px-5 pb-6 pt-3 md:hidden">
     <nav aria-label="Mobile" class="mx-auto flex w-full max-w-[1240px] flex-1 flex-col gap-1">
       <a href="/tools" class="flex items-center justify-between rounded-md px-3 py-3 text-sm font-medium text-white no-underline hover:bg-white/[0.04]">
         <span>All {totalTools} tools</span>
@@ -327,10 +327,6 @@ const resourceFiles = [
 </script>
 
 <style>
-  #site-header.is-scrolled {
-    background-color: #0e0f10;
-  }
-
   #mega-dropdown-container > div {
     transform: translateX(var(--panel-shift, 0px));
     transition: transform 140ms ease;

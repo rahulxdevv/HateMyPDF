@@ -1,7 +1,8 @@
 /* Spec-driven tool interface: upload, configure, run and download. */
 import type { Field, RunResult, Tool } from '../lib/tools/types';
 import { runnersFor } from './tools/registry';
-import { MAX_FILE_BYTES, copyText, formatBytes } from './tools/util';
+import { copyText, formatBytes, parseTimecode } from './tools/util';
+import { mountTrimmer, type Trimmer } from './tools/trimmer';
 import { saveRecentOutput } from './library';
 
 const ICON = {
@@ -17,7 +18,7 @@ const ICON = {
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>',
 };
 
-const PRIMARY = 'inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#22c55e] px-5 text-[12.5px] font-semibold text-[#06130a] transition-colors hover:bg-[#4ade80] disabled:cursor-not-allowed disabled:opacity-50';
+const PRIMARY = 'gradient-button gradient-button--primary inline-flex h-11 items-center justify-center gap-2 rounded-lg px-5 text-[12.5px] font-semibold text-[#06130a] disabled:cursor-not-allowed disabled:opacity-50';
 const SECONDARY = 'inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-white/[0.10] bg-transparent px-5 text-[12px] font-medium text-neutral-300 transition-colors hover:border-white/[0.18] hover:bg-white/[0.04] hover:text-white disabled:cursor-not-allowed disabled:opacity-50';
 
 type Value = string | number | boolean;
@@ -83,54 +84,65 @@ export function initToolRuntime(): void {
   const network = new Set(['what-is-my-ip', 'internet-speed-test', 'dns-lookup', 'whois-lookup']).has(tool.slug);
   const fields = tool.fields || [];
   const multiple = Boolean(tool.file?.multiple);
-  const split = tool.layout === 'split' && tool.kind === 'file' && fields.length > 0;
+  const accept = (tool.file?.accept || '').toLowerCase();
+  const family = tool.kind === 'file'
+    ? tool.category === 'pdf' || accept.includes('pdf') ? 'document'
+      : tool.category === 'media' || /audio|video/.test(accept) ? 'media'
+        : /image|png|jpeg|jpg|webp/.test(accept) ? 'image'
+          : tool.category === 'dev' ? 'code' : 'file'
+    : tool.kind === 'text' ? (tool.category === 'dev' ? 'code' : tool.category === 'text' ? 'writing' : 'text')
+      : tool.category === 'math' ? 'calculator' : tool.category === 'daily' ? 'utility' : 'interactive';
+  const split = tool.kind === 'file' && fields.length > 0 && (tool.layout === 'split' || ['image', 'document', 'media'].includes(family));
+  const configTitle = tool.kind === 'file' ? 'Output settings' : tool.kind === 'text' ? 'Input and settings' : 'Settings';
   const state: State = { tool, files: [], result: null, running: false, controller: null, urls: [], startedAt: 0 };
   const sourceUrls = new WeakMap<File, string>();
+  let trimmer: Trimmer | null = null;
 
   const uploadMarkup =
         (tool.kind === 'file' ? '<section data-upload>' +
           '<div class="flex items-baseline justify-between gap-3"><h2 class="text-[12.5px] font-semibold text-white">' + (tool.file?.label || 'Choose a file') + '</h2><span class="text-[10.5px] text-neutral-500" data-total-size></span></div>' +
-          '<label for="file-uploader-input" class="mt-3 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-white/[0.12] bg-[#111214] px-5 ' + (split ? 'py-6' : 'py-9') + ' text-center transition-colors hover:border-[#22c55e]/45" data-dropzone>' +
+          '<label for="file-uploader-input" class="tool-dropzone-glass mt-3 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-white/[0.12] bg-[#111214] px-5 ' + (split ? 'py-6' : 'py-9') + ' text-center transition-colors hover:border-[#22c55e]/45" data-dropzone>' +
             '<span class="text-[#22c55e]">' + ICON.upload + '</span>' +
             '<span class="text-[13px] font-medium text-white">Drop ' + (multiple ? 'files' : 'a file') + ' here or <span class="text-[#22c55e]">browse</span></span>' +
             '<span class="text-[11px] text-neutral-500">' + escapeHtml(tool.file?.hint || (multiple ? 'Add two or more files. Order matters.' : 'Your file stays in this tab.')) + '</span>' +
           '</label>' +
           '<input id="file-uploader-input" type="file" class="sr-only" accept="' + escapeHtml(tool.file?.accept || '') + '"' + (multiple ? ' multiple' : '') + ' />' +
           '<ul class="mt-3 space-y-2" data-file-list></ul>' +
+          '<div class="mt-4" data-source-preview></div>' +
         '</section>' : '');
   const configMarkup = '<section data-config>' +
           (fields.length
-            ? '<h2 class="text-center text-[12.5px] font-semibold text-white">Options</h2>' +
-              '<div class="mt-4 grid gap-4 sm:grid-cols-2 [&>div[data-field-wrap]]:min-w-0" data-fields></div>'
+            ? '<div class="mb-4 border-b border-white/[0.07] pb-3"><h2 class="text-[13px] font-semibold text-white">' + configTitle + '</h2><p class="mt-1 text-[11px] leading-5 text-neutral-500">' + (tool.kind === 'file' ? 'Fine-tune the result before you run the tool.' : tool.kind === 'text' ? 'Enter or adjust the content this tool will work with.' : 'Adjust the controls to get the result you need.') + '</p></div>' +
+              '<div class="grid gap-4 ' + (split ? '' : 'sm:grid-cols-2 ') + '[&>div[data-field-wrap]]:min-w-0" data-fields></div>'
             : '<div class="hidden" data-fields></div>') +
         '</section>';
-  const upload = split ? '<div class="space-y-8">' + uploadMarkup + '<div data-source-preview></div></div>' : uploadMarkup;
+  const upload = uploadMarkup;
 
-  const runMarkup = '<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-center">' +
+  const runMarkup = '<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-start">' +
     '<button type="button" class="' + SECONDARY + '" style="display:none" data-abort>Cancel</button>' +
-    '<button type="button" class="' + PRIMARY + ' w-full sm:w-auto" data-run>' + (tool.action || 'Run tool') + '</button>' +
+    '<button type="button" class="' + PRIMARY + (split ? ' w-full' : ' w-full sm:w-auto') + '" data-run>' + (tool.action || 'Run tool') + '</button>' +
   '</div>';
   const statusMarkup = '<div class="hidden" data-status aria-live="polite">' +
-    '<div class="flex items-center gap-2 text-[11.5px] text-neutral-400"><span class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/[0.10] border-t-[#22c55e]"></span><span data-status-text>Working</span></div>' +
+    '<div class="tool-wait"><div class="tool-wait__chip"><span class="tool-wait__spinner" aria-hidden="true"></span><span data-status-text>Working</span></div></div>' +
   '</div>';
-  const errorMarkup = '<div class="hidden items-start gap-2 rounded-lg border border-white/[0.10] bg-[#181819] px-4 py-3 text-[12.5px] text-[#E5E5E5]" data-error role="alert">' + ICON.alert + '<span data-error-text></span></div>';
-  const resultMarkup = '<section class="mt-10 hidden scroll-mt-20 border-t border-white/[0.07] pt-7 text-center" data-result>' +
-    '<div class="flex flex-col items-center gap-1">' +
+  const errorMarkup = '<div class="tool-control-glass hidden items-start gap-2 rounded-lg border border-white/[0.10] bg-[#181819] px-4 py-3 text-[12.5px] text-[#E5E5E5]" data-error role="alert">' + ICON.alert + '<span data-error-text></span></div>';
+  const resultMarkup = '<section class="mt-10 hidden scroll-mt-20 border-t border-white/[0.07] pt-7" data-result>' +
+    '<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">' +
       '<h2 class="text-[18px] font-semibold tracking-[-0.025em] text-white" data-result-title>Result</h2>' +
       '<span class="text-[10.5px] text-neutral-500" data-duration></span>' +
     '</div>' +
-    '<div class="mx-auto mt-4 flex max-w-3xl flex-wrap justify-center gap-x-8 gap-y-3" data-metrics></div>' +
-    '<p class="mx-auto mt-3 hidden max-w-xl text-xs leading-relaxed text-neutral-500" data-note></p>' +
-    '<div class="mt-5 flex flex-wrap justify-center gap-2" data-actions></div>' +
+    '<div class="mt-4 flex flex-wrap gap-x-8 gap-y-3" data-metrics></div>' +
+    '<p class="mt-3 hidden max-w-2xl text-xs leading-relaxed text-neutral-500" data-note></p>' +
+    '<div class="mt-5 flex flex-wrap gap-2" data-actions></div>' +
     '<div class="mt-4 text-left" data-preview></div>' +
   '</section>';
 
   mount.innerHTML =
-    '<div>' +
-      '<div class="' + (split ? 'grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_340px]' : 'space-y-8') + '">' +
+    '<div class="tool-workspace tool-workspace--' + family + '" data-family="' + family + '">' +
+      '<div class="' + (split ? 'grid items-start gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_320px]' : 'space-y-7') + '" data-tool-layout="' + (split ? 'editor' : 'flow') + '">' +
         (split
-          ? '<div class="space-y-8">' + configMarkup + runMarkup + statusMarkup + errorMarkup + '</div>' +
-            '<div class="lg:sticky lg:top-[88px]">' + upload + '</div>'
+          ? '<div class="min-w-0 space-y-5">' + upload + '</div>' +
+            '<div class="space-y-6 lg:sticky lg:top-[88px]">' + configMarkup + runMarkup + statusMarkup + errorMarkup + '</div>'
           : uploadMarkup + configMarkup + runMarkup + statusMarkup + errorMarkup) +
       '</div>' +
       resultMarkup +
@@ -173,18 +185,18 @@ export function initToolRuntime(): void {
     const value = defaultValue(field);
     const id = 'field-' + field.id;
     const mono = field.mono ? ' font-mono' : '';
-    const inputClass = 'h-10 w-full rounded-lg border border-white/[0.10] bg-[#0E0F10] px-3 text-sm text-white placeholder:text-neutral-600 focus:border-[#22c55e] focus:outline-none' + mono;
+    const inputClass = 'tool-control-glass h-10 w-full rounded-lg border border-white/[0.10] bg-[#0E0F10] px-3 text-sm text-white placeholder:text-neutral-600 focus:border-[#22c55e] focus:outline-none' + mono;
     const label = '<label for="' + id + '" class="mb-1.5 block text-xs font-medium text-neutral-300">' + escapeHtml(field.label) + (field.required ? '<span class="ml-1 text-[#22c55e]">*</span>' : '') + '</label>';
     const help = field.help ? '<p class="mt-1 text-[11px] leading-relaxed text-neutral-500">' + escapeHtml(field.help) + '</p>' : '';
     const error = '<p class="mt-1 hidden text-[11px] text-[#22c55e]" data-field-error="' + field.id + '"></p>';
     let control = '';
     if (field.type === 'textarea') {
-      control = '<textarea id="' + id + '" rows="' + (field.rows || 6) + '" class="w-full rounded-lg border border-white/[0.10] bg-[#0E0F10] px-3 py-2.5 text-sm text-white placeholder:text-neutral-600 focus:border-[#22c55e] focus:outline-none' + mono + '" placeholder="' + escapeHtml(field.placeholder || '') + '">' + escapeHtml(String(value)) + '</textarea>';
+      control = '<textarea id="' + id + '" rows="' + (field.rows || 6) + '" class="tool-control-glass w-full rounded-lg border border-white/[0.10] bg-[#0E0F10] px-3 py-2.5 text-sm text-white placeholder:text-neutral-600 focus:border-[#22c55e] focus:outline-none' + mono + '" placeholder="' + escapeHtml(field.placeholder || '') + '">' + escapeHtml(String(value)) + '</textarea>';
     } else if (field.type === 'select') {
       control = '<select id="' + id + '" class="' + inputClass + '">' + (field.options || []).map((option) => '<option value="' + escapeHtml(option.value) + '"' + (String(value) === option.value ? ' selected' : '') + '>' + escapeHtml(option.label) + '</option>').join('') + '</select>';
     } else if (field.type === 'checkbox') {
       return '<div class="' + (field.half ? 'sm:col-span-1' : 'sm:col-span-2') + '" data-field-wrap="' + field.id + '">' +
-        '<label class="group flex cursor-pointer items-start gap-3 rounded-lg border border-white/[0.08] bg-[#0E0F10] px-3.5 py-3 transition-colors hover:border-white/[0.16]">' +
+        '<label class="tool-control-glass group flex cursor-pointer items-start gap-3 rounded-lg border border-white/[0.08] bg-[#0E0F10] px-3.5 py-3 transition-colors hover:border-white/[0.16]">' +
           '<input id="' + id + '" type="checkbox" class="peer sr-only"' + (value ? ' checked' : '') + ' />' +
           '<span class="mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border border-white/[0.22] bg-[#111214] text-transparent peer-checked:border-[#22c55e] peer-checked:bg-[#22c55e] peer-checked:text-[#06130a] peer-focus-visible:ring-2 peer-focus-visible:ring-[#22c55e]/30">' +
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="h-3 w-3" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>' +
@@ -195,7 +207,7 @@ export function initToolRuntime(): void {
         '</label></div>';
     } else if (field.type === 'range') {
       control = '<div class="flex items-center gap-3"><input id="' + id + '" type="range" min="' + (field.min ?? 0) + '" max="' + (field.max ?? 100) + '" step="' + (field.step ?? 1) + '" value="' + value + '" class="tool-slider h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/[0.08] accent-[#22c55e]" />' +
-        '<span class="inline-flex h-8 min-w-[64px] items-center justify-center rounded-lg border border-white/[0.07] bg-[#0E0F10] px-2 text-xs font-mono text-[#22c55e]" data-range-output="' + field.id + '">' + value + (field.suffix || '') + '</span></div>';
+        '<span class="tool-control-glass inline-flex h-8 min-w-[64px] items-center justify-center rounded-lg border border-white/[0.07] bg-[#0E0F10] px-2 text-xs font-mono text-[#22c55e]" data-range-output="' + field.id + '">' + value + (field.suffix || '') + '</span></div>';
     } else if (field.type === 'slider') {
       control = '<div data-slider-field="' + field.id + '">' +
         '<div class="mb-2 flex items-center justify-between gap-3 text-xs">' +
@@ -208,7 +220,7 @@ export function initToolRuntime(): void {
         control + help + error + '</div>';
     } else if (field.type === 'segmented') {
       const options = field.options || [];
-      control = '<div class="flex w-full gap-0.5 rounded-lg border border-white/[0.10] bg-[#0E0F10] p-1" role="group" aria-label="' + escapeHtml(field.label) + '" data-segmented="' + field.id + '">' +
+      control = '<div class="tool-control-glass flex w-full gap-0.5 rounded-lg border border-white/[0.10] bg-[#0E0F10] p-1" role="group" aria-label="' + escapeHtml(field.label) + '" data-segmented="' + field.id + '">' +
         options.map((option) =>
           '<button type="button" data-segment="' + escapeHtml(option.value) + '" aria-pressed="' + (String(value) === option.value ? 'true' : 'false') + '" class="flex-1 cursor-pointer whitespace-nowrap rounded-md px-2 py-1.5 text-[11.5px] font-medium leading-5 text-neutral-400 transition-colors hover:text-white [&[aria-pressed=true]]:bg-white/[0.07] [&[aria-pressed=true]]:text-white">' +
             escapeHtml(option.label) +
@@ -216,7 +228,7 @@ export function initToolRuntime(): void {
         '</div>' +
         '<input type="hidden" id="' + id + '" value="' + escapeHtml(String(value)) + '" />';
     } else if (field.type === 'color') {
-      control = '<div class="flex items-center gap-2"><input id="' + id + '" type="color" value="' + escapeHtml(String(value || '#000000')) + '" class="h-10 w-12 cursor-pointer rounded-lg border border-white/[0.10] bg-[#0E0F10] p-1" />' +
+      control = '<div class="flex items-center gap-2"><input id="' + id + '" type="color" value="' + escapeHtml(String(value || '#000000')) + '" class="tool-control-glass h-10 w-12 cursor-pointer rounded-lg border border-white/[0.10] bg-[#0E0F10] p-1" />' +
         '<span class="text-xs font-mono text-neutral-400" data-color-output="' + field.id + '">' + escapeHtml(String(value)) + '</span></div>';
     } else {
       const type = field.type === 'date' ? 'date' : field.type === 'password' ? 'password' : field.type === 'number' ? 'number' : 'text';
@@ -229,7 +241,7 @@ export function initToolRuntime(): void {
       const step = field.step && field.step >= 1 ? field.step : 1;
       control = '<div class="flex items-stretch gap-2">' +
         '<div class="relative flex-1">' + control + '</div>' +
-        '<div class="flex items-stretch overflow-hidden rounded-lg border border-white/[0.10] bg-[#0E0F10]">' +
+        '<div class="tool-control-glass flex items-stretch overflow-hidden rounded-lg border border-white/[0.10] bg-[#0E0F10]">' +
           '<button type="button" data-step="-1" class="flex w-9 cursor-pointer items-center justify-center text-neutral-400 transition-colors hover:bg-white/[0.05] hover:text-white" aria-label="Decrease ' + escapeHtml(field.label) + '">' + ICON.minus + '</button>' +
           '<span class="w-px bg-white/[0.08]"></span>' +
           '<button type="button" data-step="1" class="flex w-9 cursor-pointer items-center justify-center text-neutral-400 transition-colors hover:bg-white/[0.05] hover:text-white" aria-label="Increase ' + escapeHtml(field.label) + '">' + ICON.plus + '</button>' +
@@ -237,7 +249,7 @@ export function initToolRuntime(): void {
       '</div>';
     }
     if (field.suffix && field.type !== 'range' && field.type !== 'number') control = '<div class="relative">' + control + '</div>';
-    const heading = field.type === 'segmented' ? '<p class="mb-1.5 text-xs font-medium text-neutral-300">' + escapeHtml(field.label) + '</p>' : '';
+    const heading = field.type === 'segmented' ? '<p class="mb-1.5 text-xs font-medium text-neutral-300">' + escapeHtml(field.label) + '</p>' : label;
     return '<div class="' + (field.half ? 'sm:col-span-1' : 'sm:col-span-2') + '" data-field-wrap="' + field.id + '"' + (field.when ? ' data-when-field="' + field.when.field + '" data-when-equals="' + escapeHtml(String(field.when.equals)) + '"' : '') + '>' +
       heading + control + help + error + '</div>';
   }
@@ -308,16 +320,21 @@ export function initToolRuntime(): void {
 
   function renderFiles(): void {
     if (!fileList) return;
-    fileList.innerHTML = state.files.map((file, index) =>
-      '<li class="flex items-center gap-3 rounded-lg border border-white/[0.07] bg-[#111214] px-3 py-2.5">' +
-        '<span class="text-[#22c55e]">' + ICON.file + '</span>' +
+    fileList.innerHTML = state.files.map((file, index) => {
+      const isImage = /^image\//i.test(file.type) || /\.(png|jpe?g|webp|gif|avif|bmp|svg|heic)$/i.test(file.name);
+      const fileMark = isImage ? '<img src="' + sourceUrl(file) + '" alt="" class="h-9 w-9 shrink-0 rounded-md border border-white/[0.08] bg-[#0E0F10] object-cover" />' : '<span class="text-[#22c55e]">' + ICON.file + '</span>';
+      return '<li data-file-row data-file-index="' + index + '" draggable="' + (multiple ? 'true' : 'false') + '" class="tool-box-glass group flex items-center gap-3 rounded-lg border border-white/[0.07] bg-[#111214] px-3 py-2.5 transition-colors hover:border-white/[0.12]">' +
+        (multiple ? '<span data-drag-handle class="hidden cursor-grab touch-none text-neutral-600 transition-colors group-hover:text-neutral-400 sm:block" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4"><circle cx="9" cy="5" r="1.3"/><circle cx="15" cy="5" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="19" r="1.3"/><circle cx="15" cy="19" r="1.3"/></svg></span>' : '') +
+        fileMark +
         '<div class="min-w-0 flex-1"><p class="truncate text-xs font-medium text-white">' + escapeHtml(file.name) + '</p><p class="text-[11px] font-mono text-neutral-500">' + formatBytes(file.size) + '</p></div>' +
-        (multiple ? '<div class="flex items-center gap-1">' +
+        (multiple ? '<div class="flex items-center gap-1 sm:hidden">' +
           '<button type="button" class="rounded-md border border-white/[0.08] p-1.5 text-neutral-400 hover:text-white disabled:opacity-30" data-move="' + index + '" data-direction="-1" aria-label="Move ' + escapeHtml(file.name) + ' up"' + (index === 0 ? ' disabled' : '') + '>' + ICON.up + '</button>' +
           '<button type="button" class="rounded-md border border-white/[0.08] p-1.5 text-neutral-400 hover:text-white disabled:opacity-30" data-move="' + index + '" data-direction="1" aria-label="Move ' + escapeHtml(file.name) + ' down"' + (index === state.files.length - 1 ? ' disabled' : '') + '>' + ICON.down + '</button>' +
         '</div>' : '') +
         '<button type="button" class="rounded border border-[#2a2b2e] p-1.5 text-neutral-400 hover:text-white" data-remove="' + index + '" aria-label="Remove ' + escapeHtml(file.name) + '">' + ICON.close + '</button>' +
-      '</li>').join('');
+      '</li>';
+    }).join('');
+    uploadSection?.classList.toggle('has-files', state.files.length > 0);
     if (totalSize) totalSize.textContent = state.files.length ? state.files.length + (state.files.length === 1 ? ' file' : ' files') + ' / ' + formatBytes(state.files.reduce((sum, file) => sum + file.size, 0)) : '';
   }
 
@@ -335,21 +352,11 @@ export function initToolRuntime(): void {
         showError('"' + file.name + '" is empty.');
         continue;
       }
-      if (file.size > MAX_FILE_BYTES) {
-        showError('"' + file.name + '" is larger than ' + formatBytes(MAX_FILE_BYTES) + '. Try a smaller file.');
-        continue;
-      }
       accepted.push(file);
     }
     if (!accepted.length) return;
     if (multiple) {
       state.files = [...state.files, ...accepted];
-      const total = state.files.reduce((sum, file) => sum + file.size, 0);
-      if (total > MAX_FILE_BYTES) {
-        state.files = state.files.slice(0, -accepted.length);
-        showError('The combined files exceed ' + formatBytes(MAX_FILE_BYTES) + '.');
-        return;
-      }
     } else {
       for (const old of state.files) {
         const url = sourceUrls.get(old);
@@ -503,15 +510,56 @@ export function initToolRuntime(): void {
     }
   }
 
+  function syncTrimFields(start: number, end: number): void {
+    const startInput = fieldsHost.querySelector<HTMLInputElement>('#field-start');
+    const endInput = fieldsHost.querySelector<HTMLInputElement>('#field-end');
+    if (startInput) startInput.value = String(start);
+    if (endInput) endInput.value = String(end);
+  }
+
   function sourcePreview(): void {
     const host = mount.querySelector<HTMLElement>('[data-source-preview]');
-    if (!host || !tool.sourcePreview) return;
+    if (!host) return;
+    trimmer?.destroy();
+    trimmer = null;
     host.innerHTML = '';
     const file = state.files[0];
     if (!file) return;
-    const mode = tool.sourcePreview;
-    if (mode === 'image' && !/^image\//.test(file.type || '') && !/\.(png|jpe?g|webp|gif|avif|bmp|svg|heic)$/i.test(file.name)) return;
-    const card = element('div', 'overflow-hidden rounded-xl border border-white/[0.07] bg-[#111214]');
+    const isAudio = /^audio\//.test(file.type || '') || /\.(mp3|wav|ogg|m4a|aac|flac|opus)$/i.test(file.name);
+    const isVideo = /^video\//.test(file.type || '') || /\.(mp4|webm|mov|mkv|m4v)$/i.test(file.name);
+    const isImage = /^image\//.test(file.type || '') || /\.(png|jpe?g|webp|gif|avif|bmp|svg|heic)$/i.test(file.name);
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    if (tool.slug === 'audio-trimmer' && isAudio) {
+      const stage = element('div', 'tool-box-glass overflow-hidden rounded-xl border border-white/[0.07] bg-[#111214] p-3');
+      host.appendChild(stage);
+      mountTrimmer(stage, file, {
+        start: parseTimecode(fieldsHost.querySelector<HTMLInputElement>('#field-start')?.value || '0'),
+        end: 0,
+        onChange: syncTrimFields,
+      }).then((instance) => {
+        trimmer = instance;
+      }).catch(() => {
+        stage.innerHTML = '';
+        stage.appendChild(element('p', 'p-4 text-xs text-neutral-400', 'This browser could not read the audio file. Try an MP3, WAV or M4A file.'));
+      });
+      return;
+    }
+    const mode = tool.sourcePreview || (isImage ? 'image' : isPdf ? 'pdf' : undefined);
+    if (!mode && !isAudio && !isVideo) return;
+    if (isAudio || isVideo) {
+      const card = element('div', 'tool-box-glass overflow-hidden rounded-xl border border-white/[0.07] bg-[#111214] p-4');
+      const media = element(isVideo ? 'video' : 'audio', isVideo ? 'max-h-[320px] w-full rounded-lg bg-black' : 'w-full');
+      media.src = sourceUrl(file);
+      media.controls = true;
+      media.preload = 'metadata';
+      card.appendChild(media);
+      host.appendChild(card);
+      return;
+    }
+    if (!mode) return;
+    if (mode === 'image' && !isImage) return;
+    if (mode === 'pdf' && !isPdf) return;
+    const card = element('div', 'tool-box-glass overflow-hidden rounded-xl border border-white/[0.07] bg-[#111214]');
     card.appendChild(element('p', 'border-b border-white/[0.07] px-3 py-2 text-[10.5px] font-medium text-neutral-500', 'Source'));
     if (mode === 'image') {
       const image = element('img', 'mx-auto max-h-[260px] w-full bg-[#0E0F10] object-contain p-2');
@@ -552,15 +600,15 @@ export function initToolRuntime(): void {
       sourceNode = frame;
     }
     const grid = element('div', 'grid gap-3 sm:grid-cols-2');
-    const before = element('div', 'overflow-hidden rounded-xl border border-white/[0.07] bg-[#111214]');
+    const before = element('div', 'tool-box-glass overflow-hidden rounded-xl border border-white/[0.07] bg-[#111214]');
     before.appendChild(element('p', 'flex items-center justify-between gap-2 border-b border-white/[0.07] px-3 py-2 text-[10.5px] text-neutral-500', 'Original'));
     before.firstElementChild?.appendChild(element('span', 'font-mono', formatBytes(state.files[0].size)));
     before.appendChild(sourceNode);
-    const after = element('div', 'overflow-hidden rounded-xl border border-white/[0.07] bg-[#111214]');
+    const after = element('div', 'tool-box-glass overflow-hidden rounded-xl border border-white/[0.07] bg-[#111214]');
     after.appendChild(element('p', 'flex items-center justify-between gap-2 border-b border-white/[0.07] px-3 py-2 text-[10.5px] text-neutral-500', 'Result'));
     after.firstElementChild?.appendChild(element('span', 'font-mono', formatBytes(result.blob.size)));
     if (mode === 'image') {
-      const image = element('img', 'mx-auto max-h-[320px] w-full bg-[#0E0F10] object-contain p-2');
+      const image = element('img', 'tool-reveal mx-auto max-h-[320px] w-full bg-[#0E0F10] object-contain p-2');
       image.src = resultUrl;
       image.alt = 'Result ' + result.name;
       after.appendChild(image);
@@ -587,7 +635,7 @@ export function initToolRuntime(): void {
     note.classList.toggle('hidden', !result.note);
 
     if (result.kind === 'text') {
-      const block = element('pre', 'max-h-[420px] overflow-auto rounded-xl border border-white/[0.07] bg-[#0E0F10] p-4 text-xs leading-relaxed text-[#E5E5E5]');
+      const block = element('pre', 'tool-box-glass max-h-[560px] overflow-auto rounded-xl border border-white/[0.07] bg-[#0E0F10] p-4 text-xs leading-relaxed text-[#E5E5E5] ' + (family === 'code' ? 'font-mono' : 'whitespace-pre-wrap'));
       block.textContent = result.text;
       preview.appendChild(block);
       actions.appendChild(actionButton('Copy', ICON.copy, async () => {
@@ -607,7 +655,7 @@ export function initToolRuntime(): void {
       }));
       actions.appendChild(actionLink('Download HTML', objectUrl(new Blob([html], { type: 'text/html' })), result.downloadName || 'hatemypdf-result.html'));
     } else if (result.kind === 'table') {
-      const wrapper = element('div', 'max-h-[460px] overflow-auto rounded-xl border border-white/[0.07]');
+      const wrapper = element('div', 'tool-box-glass max-h-[460px] overflow-auto rounded-xl border border-white/[0.07]');
       const table = element('table', 'min-w-full text-left text-xs');
       const head = element('thead', 'sticky top-0 bg-[#0E0F10]');
       const headRow = element('tr');
@@ -634,7 +682,7 @@ export function initToolRuntime(): void {
       const url = objectUrl(result.blob);
       const compared = Boolean(tool.compare);
       if (kind === 'image' && !compared) {
-        const image = element('img', 'mx-auto max-h-[420px] w-auto max-w-full rounded-xl border border-white/[0.07] bg-[#0E0F10] object-contain');
+        const image = element('img', 'tool-reveal mx-auto max-h-[420px] w-auto max-w-full rounded-xl border border-white/[0.07] bg-[#0E0F10] object-contain');
         image.src = url;
         image.alt = result.label || 'Result preview';
         preview.appendChild(image);
@@ -654,7 +702,7 @@ export function initToolRuntime(): void {
         video.src = url;
         preview.appendChild(video);
       } else if (kind === 'none') {
-        const card = element('div', 'flex items-center gap-3 rounded-xl border border-white/[0.07] bg-[#0E0F10] px-4 py-3');
+        const card = element('div', 'tool-box-glass flex items-center gap-3 rounded-xl border border-white/[0.07] bg-[#0E0F10] px-4 py-3');
         const icon = element('span', 'text-[#22c55e]');
         icon.innerHTML = ICON.file;
         card.appendChild(icon);
@@ -669,7 +717,7 @@ export function initToolRuntime(): void {
     } else {
       const list = element('ul', 'space-y-2');
       for (const item of result.items) {
-        const row = element('li', 'flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-[#0E0F10] px-4 py-3');
+        const row = element('li', 'tool-box-glass flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-[#0E0F10] px-4 py-3');
         const info = element('div', 'min-w-0');
         info.appendChild(element('p', 'truncate text-xs font-medium text-white', item.name));
         info.appendChild(element('p', 'text-[11px] font-mono text-neutral-500', formatBytes(item.blob.size)));
@@ -743,10 +791,11 @@ export function initToolRuntime(): void {
   function reset(): void {
     if (state.running) state.controller?.abort();
     revokeUrls();
+    const previousFiles = state.files;
     state.files = [];
     state.result = null;
     if (fileInput) fileInput.value = '';
-    for (const file of state.files) {
+    for (const file of previousFiles) {
       const url = sourceUrls.get(file);
       if (url) URL.revokeObjectURL(url);
       sourceUrls.delete(file);
@@ -815,6 +864,27 @@ export function initToolRuntime(): void {
     }
   });
 
+  fieldsHost.addEventListener('keydown', (event) => {
+    if (family !== 'code' || event.key !== 'Tab') return;
+    const target = event.target as HTMLTextAreaElement;
+    if (target.tagName !== 'TEXTAREA') return;
+    event.preventDefault();
+    const start = target.selectionStart;
+    const end = target.selectionEnd;
+    const current = target.value;
+    if (event.shiftKey) {
+      const lineStart = current.lastIndexOf('\\n', Math.max(0, start - 1)) + 1;
+      if (current.slice(lineStart, lineStart + 2) === '  ') {
+        target.value = current.slice(0, lineStart) + current.slice(lineStart + 2);
+        const next = Math.max(lineStart, start - 2);
+        target.setSelectionRange(next, Math.max(next, end - 2));
+      } else target.setSelectionRange(start, end);
+    } else {
+      target.value = current.slice(0, start) + '  ' + current.slice(end);
+      target.setSelectionRange(start + 2, start + 2);
+    }
+    target.dispatchEvent(new Event('input', { bubbles: true }));
+  });
   fieldsHost.addEventListener('input', (event) => {
     const target = event.target as HTMLInputElement;
     if (target.type === 'range') {
@@ -879,6 +949,38 @@ export function initToolRuntime(): void {
     });
   }
   if (fileList) {
+    let draggedIndex: number | null = null;
+    fileList.addEventListener('dragstart', (event) => {
+      const row = (event.target as HTMLElement).closest<HTMLElement>('[data-file-row]');
+      if (!row || !multiple) return;
+      draggedIndex = Number(row.dataset.fileIndex);
+      row.classList.add('opacity-40');
+      (event as DragEvent).dataTransfer?.setData('text/plain', String(draggedIndex));
+      if ((event as DragEvent).dataTransfer) (event as DragEvent).dataTransfer!.effectAllowed = 'move';
+    });
+    fileList.addEventListener('dragover', (event) => {
+      const dragEvent = event as DragEvent;
+      const row = (event.target as HTMLElement).closest<HTMLElement>('[data-file-row]');
+      if (!row || draggedIndex === null) return;
+      dragEvent.preventDefault();
+      dragEvent.dataTransfer!.dropEffect = 'move';
+    });
+    fileList.addEventListener('drop', (event) => {
+      const row = (event.target as HTMLElement).closest<HTMLElement>('[data-file-row]');
+      if (!row || draggedIndex === null) return;
+      event.preventDefault();
+      const targetIndex = Number(row.dataset.fileIndex);
+      const [moved] = state.files.splice(draggedIndex, 1);
+      state.files.splice(targetIndex, 0, moved);
+      draggedIndex = null;
+      renderFiles();
+      sourcePreview();
+      hideResult();
+    });
+    fileList.addEventListener('dragend', () => {
+      draggedIndex = null;
+      fileList.querySelectorAll('[data-file-row]').forEach((row) => row.classList.remove('opacity-40'));
+    });
     fileList.addEventListener('click', (event) => {
       const target = event.target as HTMLElement;
       const removeButton = target.closest<HTMLElement>('[data-remove]');

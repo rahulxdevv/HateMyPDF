@@ -2,8 +2,24 @@
 import Layout from '../../layouts/Layout.astro';
 import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
-import { Plus, Minus, Star } from 'lucide-astro';
-import { tools, relatedTools } from '../../data/tools/index';
+import GradientButton from '../../components/GradientButton.astro';
+import CategoryIcon from '../../components/CategoryIcon.astro';
+import {
+  Star,
+  UserRoundX,
+  BadgeCheck,
+  FolderOpen,
+  PenLine,
+  MousePointerClick,
+  SlidersHorizontal,
+  Play,
+  Download,
+  ClipboardCopy,
+  Gauge,
+  ShieldCheck,
+  Check,
+} from 'lucide-astro';
+import { tools, relatedTools, counts } from '../../data/tools/index';
 import { categoryMap } from '../../data/categories';
 import type { Tool } from '../../lib/tools/types';
 
@@ -15,11 +31,28 @@ interface Props {
   tool: Tool;
 }
 
+function fileInputLabel(tool: Tool): string {
+  if (tool.file?.label) return tool.file.label;
+  const accept = tool.file?.accept || '';
+  const extensions = accept
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => part.startsWith('.'))
+    .map((part) => part.slice(1).toUpperCase());
+  return extensions.length ? extensions.slice(0, 3).join(', ') + ' file' : 'File';
+}
+
 const { tool } = Astro.props;
 const category = categoryMap[tool.category];
-const related = relatedTools(tool.slug, 3);
+const related = relatedTools(tool.slug, 6);
+const toolCount = counts[tool.category] || 0;
 const networkTools = new Set(['what-is-my-ip', 'internet-speed-test', 'dns-lookup', 'whois-lookup']);
 const network = networkTools.has(tool.slug);
+const isFile = tool.kind === 'file';
+const fields = tool.fields || [];
+const inputLabel = isFile ? fileInputLabel(tool) : tool.kind === 'text' ? 'Text input' : 'Live input';
+const limitLabel = isFile ? 'Browser/device memory' : 'No file cap';
+const processingLabel = network ? 'Network lookup' : 'In this browser';
 const siteUrl = Astro.site ? Astro.site.origin : 'https://pdf.rahulxdevv.com';
 const canonicalUrl = siteUrl + '/tools/' + tool.slug;
 const title = tool.name + (network ? ' - Free Browser Lookup | HateMyPDF' : ' - Free and Private in Your Browser | HateMyPDF');
@@ -27,26 +60,117 @@ const description = network
   ? tool.desc + ' Runs a direct lookup from your browser. Free, no account.'
   : tool.desc + ' No uploads, no account and no watermark.';
 
+const steps = [
+  isFile
+    ? {
+        icon: FolderOpen,
+        title: tool.file?.multiple ? 'Add your files' : 'Choose your file',
+        desc: tool.file?.multiple
+          ? 'Add your files from your device. They open in this tab and are never uploaded.'
+          : 'Choose your file from your device. It opens in this tab and is never uploaded.',
+      }
+    : tool.kind === 'text'
+      ? {
+          icon: PenLine,
+          title: 'Add your input',
+          desc: network
+            ? 'Enter the domain, address or query the lookup needs.'
+            : 'Paste or type your input below. It stays in this tab.',
+        }
+      : fields.length
+        ? {
+            icon: SlidersHorizontal,
+            title: 'Set the options',
+            desc: 'Choose the settings the tool should use.',
+          }
+        : {
+            icon: MousePointerClick,
+            title: 'Open the tool',
+            desc: network
+              ? 'The tool starts on its own as soon as the page loads.'
+              : 'The tool is ready as soon as the page loads.',
+          },
+  (isFile || tool.kind === 'text') && fields.length
+    ? {
+        icon: SlidersHorizontal,
+        title: 'Set the options',
+        desc: 'Adjust the settings that matter, then start the run. Everything happens on your device.',
+      }
+    : tool.autorun
+      ? {
+          icon: Play,
+          title: 'Let it run',
+          desc: network
+            ? 'Requests go directly from your browser to a public service, not through HateMyPDF.'
+            : 'The tool runs automatically and updates the result as you change the input.',
+        }
+      : {
+          icon: Play,
+          title: 'Run the tool',
+          desc: network
+            ? 'The request runs directly from your browser to a public service.'
+            : 'Start the run. The work happens in memory on this device.',
+        },
+  isFile
+    ? {
+        icon: Download,
+        title: 'Review and download',
+        desc: 'Check the result and any before and after figures, then download the file you need.',
+      }
+    : {
+        icon: ClipboardCopy,
+        title: 'Copy the result',
+        desc: 'Review the output, then copy it or download a file if you need one.',
+      },
+];
+
 const faqs = [
   {
     q: 'Is ' + tool.name + ' free to use?',
     a: 'Yes. Every HateMyPDF tool is free, needs no account and adds no watermark. There is no daily quota and no paywalled export.',
+    icon: BadgeCheck,
   },
   {
-    q: 'Does ' + tool.name + ' upload my files?',
+    q: tool.kind === 'file' ? 'Does ' + tool.name + ' upload my files?' : network ? 'Does ' + tool.name + ' send data to a server?' : 'Does ' + tool.name + ' send my input anywhere?',
     a: network
-      ? 'This tool makes a direct request to a public lookup service from your browser. It sends the domain, IP address or URL you enter, never a file. Other tools process input locally.'
+      ? 'It makes one direct request to a public lookup service from your browser. The request goes to that service, not to HateMyPDF, and no file or document is uploaded.'
       : tool.kind === 'file'
         ? 'No. The file is opened with browser APIs and processed in memory on your device. It is never sent to a server.'
         : 'No. Your input is handled by JavaScript in this tab. It is not sent to a server or stored after you close the page.',
+    icon: ShieldCheck,
   },
   {
     q: 'What limits should I expect?',
     a: tool.kind === 'file'
-      ? 'Files are capped at 400 MB each. Because the work happens on your device, speed and memory depend on your browser and hardware. Very large files can be slower on phones. If a run fails, try a smaller file or close other tabs.'
+      ? 'There is no fixed site-wide upload-size cap. Because processing happens on your device, the practical limit depends on browser memory, hardware and the tool. Very large files can be slower or fail on phones. If a run fails, try a smaller file or close other tabs.'
       : 'The tool runs in this tab and depends on your browser, connection and device. There is no account quota and no paid tier.',
+    icon: Gauge,
   },
 ];
+
+const aboutText =
+  tool.desc +
+  ' ' +
+  (isFile
+    ? 'Open the file, pick your options, run the tool and download the result. Everything is processed in your browser, so the file never leaves your device.'
+    : network
+      ? 'Run the lookup from this page. The request goes straight from your browser to a public service.'
+      : 'The tool runs in this tab as you work. Nothing you enter is sent to a server.');
+
+const tips =
+  tool.tutorial?.length
+    ? tool.tutorial
+    : isFile
+      ? [
+          'Start from the original file when you can. Re-saving a file many times can reduce its quality.',
+          'Very large files depend on your device memory. Close heavy tabs if a run stalls.',
+          'Check the before and after figures before you download the result.',
+        ]
+      : [
+          'Results update as you change the input, so you can compare quickly.',
+          'Copy the output or download it once you are happy with it.',
+          'Nothing is stored after you close this tab.',
+        ];
 
 const schema = [
   {
@@ -85,77 +209,160 @@ const schema = [
 
 <Layout title={title} description={description} canonicalUrl={canonicalUrl} jsonLd={schema}>
   <Header />
-  <main class="min-h-screen bg-[#0E0F10] px-5 pb-24 pt-[104px] text-[#E5E5E5] md:px-8 md:pt-[120px] lg:px-10">
-    <div class={'mx-auto w-full ' + (tool.layout === 'split' ? 'max-w-[1040px]' : 'max-w-[960px]')}>
-      <nav aria-label="Breadcrumb" class="mb-8 flex flex-wrap items-center gap-2.5 text-[11px] text-neutral-500">
-        <a href="/" class="no-underline transition-colors hover:text-white">Home</a>
-        <span class="text-neutral-800" aria-hidden="true">/</span>
-        <a href={category.hub} class="no-underline transition-colors hover:text-white">{category.name}</a>
-        <span class="text-neutral-800" aria-hidden="true">/</span>
-        <span class="text-neutral-300">{tool.name}</span>
-      </nav>
-
-      <div class="mx-auto max-w-2xl text-center">
-        <div class="flex flex-col items-center gap-2 sm:flex-row sm:items-start sm:justify-center">
-          <h1 class="text-[34px] font-semibold leading-[1.04] tracking-[-0.045em] text-white sm:text-[42px]">{tool.name}</h1>
-          <button
-            type="button"
-            class="mt-1.5 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.08] px-2.5 text-[10.5px] font-medium text-neutral-500 transition-colors hover:border-white/[0.16] hover:text-white"
-            data-favorite={tool.slug}
-            data-favorite-name={tool.name}
-            aria-pressed="false"
-            aria-label={'Add ' + tool.name + ' to favorites'}
-            title="Add to favorites"
-          >
-            <Star class="h-3.5 w-3.5" stroke-width={1.8} />
-            <span data-favorite-label>Favorite</span>
-          </button>
-        </div>
-        <p class="mx-auto mt-3 max-w-2xl text-[13px] leading-6 text-neutral-400 sm:text-[14px]">{tool.desc}</p>
+  <main class="min-h-screen px-5 pb-24 pt-[104px] text-[#E5E5E5] md:px-8 md:pt-[120px] lg:px-10">
+    <div class="mx-auto w-full max-w-[1180px]">
+      <div class="mb-8 flex items-start justify-between gap-4">
+        <nav aria-label="Breadcrumb" class="flex min-w-0 flex-wrap items-center gap-2.5 pt-1.5 text-[11px] text-neutral-500">
+          <a href="/" class="no-underline transition-colors hover:text-white">Home</a>
+          <span class="text-neutral-800" aria-hidden="true">/</span>
+          <a href={category.hub} class="no-underline transition-colors hover:text-white">{category.name}</a>
+          <span class="text-neutral-800" aria-hidden="true">/</span>
+          <span class="text-neutral-300">{tool.name}</span>
+        </nav>
+        <button
+          type="button"
+          class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] text-neutral-500 transition-colors hover:border-white/[0.16] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#22c55e] aria-[pressed=true]:border-[#22c55e]/30 aria-[pressed=true]:bg-[#22c55e]/[0.06]"
+          data-favorite={tool.slug}
+          data-favorite-name={tool.name}
+          aria-pressed="false"
+          aria-label={'Add ' + tool.name + ' to favorites'}
+          title="Add to favorites"
+        >
+          <Star class="h-3.5 w-3.5" stroke-width={1.8} />
+        </button>
       </div>
 
-      {tool.slug === 'csv-studio' ? (
-        <div class="mx-auto mt-10 max-w-xl rounded-xl border border-white/[0.07] bg-[#111214] p-8 text-center">
-          <p class="text-[12.5px] leading-6 text-neutral-400">Open the workspace to inspect rows, sort columns, filter, clean duplicates and export a fresh file.</p>
-          <a href="/tools/csv-studio" class="mt-5 inline-flex h-10 items-center rounded-lg bg-[#22c55e] px-4 text-[12px] font-semibold text-[#06130a] no-underline transition-colors hover:bg-[#4ade80]">Open CSV Studio</a>
+      <div class="border-b border-white/[0.07] pb-7">
+        <div class="min-w-0">
+          <h1 class="text-[32px] font-semibold leading-[1.05] tracking-[-0.04em] text-white sm:text-[40px] md:text-[44px]">{tool.name}</h1>
+          <p class="mt-3 max-w-2xl text-[13.5px] leading-6 text-neutral-400">{tool.desc}</p>
+          <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] text-neutral-500">
+            <a href={category.hub} class="inline-flex items-center gap-1.5 no-underline transition-colors hover:text-white">
+              <CategoryIcon id={category.id} class="h-3.5 w-3.5" />
+              {category.name}
+            </a>
+            <span class="inline-flex items-center gap-1.5">
+              <UserRoundX class="h-3.5 w-3.5 text-[#22c55e]" stroke-width={1.75} />
+              No account
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <BadgeCheck class="h-3.5 w-3.5 text-[#22c55e]" stroke-width={1.75} />
+              Free, no watermark
+            </span>
+          </div>
         </div>
-      ) : (
-        <div id="tool-app" class="mt-8" data-tool={tool.slug}></div>
-      )}
 
-      <section class="mt-16 grid gap-8 border-t border-white/[0.07] pt-10 lg:grid-cols-[0.75fr_1.25fr] lg:gap-16">
-        <div class="text-center lg:text-left">
-          <h2 class="text-[22px] font-semibold leading-tight tracking-[-0.035em] text-white sm:text-[26px]">A few details</h2>
-          <p class="mx-auto mt-3 max-w-sm text-[12px] leading-5 text-neutral-500 lg:mx-0">How {tool.name} handles input, limits and price.</p>
+        <dl class="tool-meta-glass mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-white/[0.07] bg-white/[0.07] md:grid-cols-4">
+          <div class="bg-[#111214] px-4 py-3">
+            <dt class="text-[10.5px] text-neutral-500">Input</dt>
+            <dd class="mt-0.5 text-[12.5px] font-medium leading-5 text-white">{inputLabel}</dd>
+          </div>
+          <div class="bg-[#111214] px-4 py-3">
+            <dt class="text-[10.5px] text-neutral-500">Limit</dt>
+            <dd class="mt-0.5 text-[12.5px] font-medium leading-5 text-white">{limitLabel}</dd>
+          </div>
+          <div class="bg-[#111214] px-4 py-3">
+            <dt class="text-[10.5px] text-neutral-500">Processing</dt>
+            <dd class="mt-0.5 text-[12.5px] font-medium leading-5 text-white">{processingLabel}</dd>
+          </div>
+          <div class="bg-[#111214] px-4 py-3">
+            <dt class="text-[10.5px] text-neutral-500">Price</dt>
+            <dd class="mt-0.5 text-[12.5px] font-medium leading-5 text-white">Free</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="mt-8 w-full">
+        {tool.slug === 'csv-studio' ? (
+          <div class="tool-box-glass mx-auto mt-10 max-w-xl rounded-xl border border-white/[0.07] bg-[#111214] p-8 text-center">
+            <p class="text-[12.5px] leading-6 text-neutral-400">Open the workspace to inspect rows, sort columns, filter, clean duplicates and export a fresh file.</p>
+            <GradientButton href="/tools/csv-studio" class="mt-5 inline-flex h-10 items-center rounded-lg px-4 text-[12px] font-semibold text-[#06130a] no-underline">Open CSV Studio</GradientButton>
+          </div>
+        ) : (
+          <div id="tool-app" data-tool={tool.slug}></div>
+        )}
+      </div>
+
+      <section class="mt-20 border-t border-white/[0.07] pt-10">
+        <div class="max-w-2xl">
+          <h2 class="text-[24px] font-semibold tracking-[-0.035em] text-white sm:text-[30px]">How it works</h2>
+          <p class="mt-2 text-[12.5px] leading-6 text-neutral-500">What happens from input to result, and where your data stays.</p>
         </div>
-        <div class="border-t border-white/[0.07]">
-          {faqs.map((item) => (
-            <details class="group border-b border-white/[0.07]">
-              <summary class="flex cursor-pointer list-none items-center justify-between gap-5 px-1 py-4 text-[13px] font-medium leading-6 text-white [&::-webkit-details-marker]:hidden">
-                <span>{item.q}</span>
-                <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-white/[0.08] text-neutral-500 group-open:border-[#22c55e]/25 group-open:text-[#22c55e]">
-                  <Plus class="h-3.5 w-3.5 group-open:hidden" stroke-width={1.8} /><Minus class="hidden h-3.5 w-3.5 group-open:block" stroke-width={1.8} />
-                </span>
-              </summary>
-              <div class="max-w-2xl pb-4 pr-8 text-[12px] leading-5 text-neutral-400">
-                <p>{item.a}</p>
+        <div class="mt-8 grid gap-8 sm:grid-cols-3 sm:gap-0">
+          {steps.map((step, index) => {
+            const Icon = step.icon;
+            return (
+              <div class={'sm:px-8 ' + (index === 0 ? 'sm:pl-0' : 'sm:border-l sm:border-white/[0.07]') + (index === steps.length - 1 ? ' sm:pr-0' : '')}>
+                <Icon class="h-4 w-4 text-[#22c55e]" stroke-width={1.75} />
+                <h3 class="mt-3 text-[13.5px] font-semibold text-white">{step.title}</h3>
+                <p class="mt-2 max-w-xs text-[11.5px] leading-5 text-neutral-400">{step.desc}</p>
               </div>
-            </details>
-          ))}
+            );
+          })}
+        </div>
+      </section>
+
+      <section class="mt-20 border-t border-white/[0.07] pt-10">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div class="max-w-2xl">
+            <h2 class="text-[24px] font-semibold tracking-[-0.035em] text-white sm:text-[30px]">Good to know</h2>
+            <p class="mt-2 text-[12.5px] leading-6 text-neutral-500">The practical details about input, limits and cost.</p>
+          </div>
+          <a href="/privacy" class="text-[11.5px] font-medium text-neutral-400 no-underline transition-colors hover:text-white">How local processing works</a>
+        </div>
+        <div class="tool-box-glass mt-8 divide-y divide-white/[0.07] overflow-hidden rounded-xl border border-white/[0.07] bg-[#111214]">
+          {faqs.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div class="grid gap-3 px-5 py-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] sm:gap-10">
+                <div class="flex items-start gap-3">
+                  <Icon class="mt-0.5 h-4 w-4 shrink-0 text-[#22c55e]" stroke-width={1.75} />
+                  <h3 class="text-[13px] font-semibold leading-5 text-white">{item.q}</h3>
+                </div>
+                <p class="text-[12.5px] leading-6 text-neutral-400 sm:pl-7">{item.a}</p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section class="mt-20 border-t border-white/[0.07] pt-10">
+        <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
+          <div>
+            <h2 class="text-[24px] font-semibold tracking-[-0.035em] text-white sm:text-[30px]">About {tool.name}</h2>
+            <p class="mt-4 max-w-xl text-[13.5px] leading-7 text-neutral-400">{aboutText}</p>
+          </div>
+          <div>
+            <h3 class="text-[13px] font-semibold text-white">Tips</h3>
+            <ul class="mt-4 divide-y divide-white/[0.07] border-y border-white/[0.07]">
+              {tips.map((tip) => (
+                <li class="flex items-start gap-3 py-3.5 text-[12.5px] leading-6 text-neutral-400">
+                  <Check class="mt-1 h-3.5 w-3.5 shrink-0 text-[#22c55e]" stroke-width={1.9} />
+                  <span>{tip}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
 
       {related.length > 0 && (
-        <section class="mt-16">
-          <div class="text-center">
-            <h2 class="text-[22px] font-semibold tracking-[-0.03em] text-white">Related tools</h2>
-            <a href={category.hub} class="mt-1.5 inline-block text-[11.5px] font-medium text-neutral-400 no-underline transition-colors hover:text-white">All {category.name.toLowerCase()} tools</a>
+        <section class="mt-20 border-t border-white/[0.07] pt-10">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div class="max-w-2xl">
+              <h2 class="text-[24px] font-semibold tracking-[-0.035em] text-white sm:text-[30px]">More {category.name} tools</h2>
+              <p class="mt-2 text-[12.5px] leading-6 text-neutral-500">More tools in the same category, all running in this tab.</p>
+            </div>
+            <a href={category.hub} class="text-[11.5px] font-medium text-neutral-400 no-underline transition-colors hover:text-white">All {toolCount} {category.name.toLowerCase()} tools</a>
           </div>
-          <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {related.map((item) => (
-              <a href={'/tools/' + item.slug} class="flex flex-col rounded-xl border border-white/[0.07] bg-[#111214] p-4 no-underline transition-colors hover:border-white/[0.14] hover:bg-[#151619]">
-                <h3 class="text-[13px] font-semibold text-white">{item.name}</h3>
-                <p class="mt-1.5 line-clamp-2 text-[11.5px] leading-5 text-neutral-400">{item.desc}</p>
+              <a href={'/tools/' + item.slug} class="tool-box-glass group flex flex-col rounded-xl border border-white/[0.07] bg-[#111214] p-5 no-underline transition-colors hover:border-white/[0.14] hover:bg-[#151619]">
+                <div class="flex items-start gap-2.5">
+                  <CategoryIcon id={item.category} class="mt-0.5 h-4 w-4 shrink-0 text-neutral-500 transition-colors group-hover:text-[#22c55e]" />
+                  <h3 class="text-[13.5px] font-semibold leading-snug text-white">{item.name}</h3>
+                </div>
+                <p class="mt-2 line-clamp-2 text-[11.5px] leading-5 text-neutral-400">{item.desc}</p>
               </a>
             ))}
           </div>

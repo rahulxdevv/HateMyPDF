@@ -34,7 +34,7 @@
     body {
         font-family: var(--font-sans);
         color: var(--color-text);
-        background-color: #0E0F10;
+        background-color: transparent;
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
         overflow-x: hidden;
@@ -94,7 +94,66 @@
         outline-offset: 2px;
     }
 
-    .tool-slider {
+    .tool-workspace [data-dropzone] {
+    min-height: 148px;
+  }
+  .tool-workspace [data-upload].has-files [data-dropzone] {
+    min-height: 42px;
+    flex-direction: row;
+    gap: 0.4rem;
+    justify-content: flex-start;
+    border-style: solid;
+    padding: 0.55rem 0.75rem;
+    text-align: left;
+  }
+  .tool-workspace [data-upload].has-files [data-dropzone] > :first-child,
+  .tool-workspace [data-upload].has-files [data-dropzone] > :last-child {
+    display: none;
+  }
+  .tool-workspace--image [data-source-preview] img {
+    max-height: min(62vh, 520px);
+  }
+  .tool-workspace--calculator,
+  .tool-workspace--utility {
+    max-width: 880px;
+    margin-inline: auto;
+  }
+  .tool-workspace--code [data-field-wrap] textarea,
+  .tool-workspace--writing [data-field-wrap] textarea {
+    min-height: 240px;
+    resize: vertical;
+  }
+  .tool-workspace--code [data-field-wrap] textarea {
+    font-family: var(--font-mono);
+    line-height: 1.65;
+    tab-size: 2;
+  }
+  .tool-workspace--writing [data-field-wrap] textarea {
+    line-height: 1.7;
+  }
+  .tool-workspace--media [data-source-preview] audio {
+    accent-color: #22c55e;
+  }
+  .tool-workspace [data-file-row][draggable="true"] {
+    cursor: grab;
+  }
+  .tool-workspace [data-file-row][draggable="true"]:active {
+    cursor: grabbing;
+  }
+  .tool-workspace [data-file-row] [data-drag-handle] {
+    flex: 0 0 auto;
+  }
+  @media (max-width: 639px) {
+    .tool-workspace [data-dropzone] {
+      min-height: 132px;
+    }
+    .tool-workspace--code [data-field-wrap] textarea,
+    .tool-workspace--writing [data-field-wrap] textarea {
+      min-height: 190px;
+    }
+  }
+
+  .tool-slider {
         height: 6px;
         border-radius: 999px;
         background: linear-gradient(90deg, #22c55e var(--fill, 0%), rgba(255, 255, 255, 0.1) var(--fill, 0%));
@@ -144,4 +203,219 @@
 
 [data-favorite][aria-pressed="true"]:hover {
   color: #4ade80;
+}
+
+/* Gradient action buttons: green body for primary, neutral texture for secondary. */
+.gradient-button {
+  position: relative;
+  border: 1px solid transparent;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.gradient-button--primary {
+  border-color: rgba(6, 19, 10, 0.16);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 44%),
+    linear-gradient(145deg, #4ade80 0%, #22c55e 48%, #22c55e 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.gradient-button--primary:hover {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 44%),
+    linear-gradient(145deg, #4ade80 0%, #4ade80 48%, #22c55e 100%);
+}
+
+.gradient-button--secondary {
+  border-color: rgba(255, 255, 255, 0.12);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0) 44%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.gradient-button--secondary:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 44%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.03) 100%);
+}
+
+.gradient-button:disabled,
+.gradient-button[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+
+/* Tool run loader: a soft sweep and status chip while a result is prepared. */
+.tool-wait {
+  position: relative;
+  isolation: isolate;
+  width: min(420px, 100%);
+  aspect-ratio: 16 / 9;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(34, 197, 94, 0.08), transparent 60%),
+    #111214;
+}
+
+.tool-wait::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.06) 50%, transparent 62%);
+  background-size: 260% 100%;
+  animation: tool-wait-sweep 2.2s linear infinite;
+}
+
+.tool-wait__chip {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 14px 0 10px;
+  transform: translate(-50%, -50%);
+  border-radius: 15px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(14, 15, 16, 0.8);
+  color: #d4d4d4;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.tool-wait__spinner {
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  border-top-color: #22c55e;
+  animation: tool-wait-spin 0.9s linear infinite;
+}
+
+.tool-reveal {
+  animation: tool-reveal 520ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@keyframes tool-wait-sweep {
+  from { background-position: 130% 0; }
+  to { background-position: -130% 0; }
+}
+
+@keyframes tool-wait-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes tool-reveal {
+  from {
+    opacity: 0.2;
+    filter: blur(14px) saturate(0.6);
+    transform: scale(1.03);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0) saturate(1);
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tool-wait::before,
+  .tool-wait__spinner,
+  .tool-reveal {
+    animation: none;
+  }
+}
+
+/* Site-wide Grainient background: one fixed layer behind all page content. */
+.site-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+    opacity: 0.45;
+}
+
+.grainient-canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* Gradient surfaces for boxes, cards and sub-menu panels (replaces flat #111214 fills). */
+.bg-\[\#111214\],
+.bg-\[\#151619\] {
+  background-image:
+    linear-gradient(160deg, rgba(34, 197, 94, 0.08) 0%, rgba(34, 197, 94, 0) 55%),
+    linear-gradient(180deg, #16181b 0%, #0f1012 100%);
+}
+
+/* Keep the expanded mobile navigation translucent without changing desktop panels. */
+@media (max-width: 767px) {
+  #mobile-menu.mobile-menu-glass {
+    background: rgba(17, 18, 20, 0.22);
+    -webkit-backdrop-filter: blur(14px) saturate(1.35);
+    backdrop-filter: blur(14px) saturate(1.35);
+  }
+}
+
+/* Keep navigation panels and key landing/tool surfaces lightly frosted and translucent. */
+.dropdown-panel {
+  background: rgba(17, 18, 20, 0.22);
+  -webkit-backdrop-filter: blur(14px) saturate(1.35);
+  backdrop-filter: blur(14px) saturate(1.35);
+}
+
+/* Let the Grainient show through the key landing, About, guide, and tool-page surfaces. */
+.tool-card-glass,
+.cta-glass-card,
+.glass-card-surface,
+.tool-meta-glass > div,
+.tool-dropzone-glass {
+  background: rgba(17, 18, 20, 0.22);
+  -webkit-backdrop-filter: blur(14px) saturate(1.35);
+  backdrop-filter: blur(14px) saturate(1.35);
+}
+
+.tool-card-glass,
+.cta-glass-card,
+.glass-card-surface {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+}
+
+.tool-card-glass:hover,
+.glass-card-surface:hover {
+  background: rgba(21, 22, 25, 0.3);
+}
+
+.tool-meta-glass > div {
+  background: rgba(17, 18, 20, 0.16);
+}
+
+.tool-dropzone-glass {
+  background: rgba(17, 18, 20, 0.12);
+}
+
+/* Keep the individual tool workspaces consistent with the site's translucent cards. */
+.tool-box-glass {
+  background-color: rgba(17, 18, 20, 0.28);
+  background-image: none;
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  backdrop-filter: blur(14px) saturate(1.25);
+}
+
+.tool-control-glass {
+  background-color: rgba(14, 15, 16, 0.52);
+  background-image: none;
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  backdrop-filter: blur(10px) saturate(1.15);
 }

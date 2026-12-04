@@ -70,6 +70,16 @@ npm run dev
 
 Visit `http://localhost:4321`.
 
+### UI Feedback Toolbar
+
+Development runs include the [Agentation](https://www.agentation.com/) toolbar in the
+bottom-right corner. Activate it, click any element, and add a note to copy structured
+feedback for an AI agent. React and the toolbar load dynamically and are excluded from
+production builds.
+
+To sync annotations with an MCP-enabled agent, run `npx agentation-mcp server` and set
+`PUBLIC_AGENTATION_ENDPOINT=http://localhost:4747` in your local `.env`.
+
 ### Production Build
 
 ```bash

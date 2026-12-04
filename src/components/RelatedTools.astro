@@ -20,7 +20,7 @@ const list = (picked.length ? picked : featuredTools).slice(0, limit);
     </div>
     <div class="mt-5 grid gap-3 sm:grid-cols-2">
       {list.map((tool) => (
-        <a href={'/tools/' + tool.slug} class="rounded-xl border border-white/[0.07] bg-[#111214] p-4 no-underline transition-colors hover:border-white/[0.14] hover:bg-[#151619]">
+        <a href={'/tools/' + tool.slug} class="glass-card-surface rounded-xl border border-white/[0.07] p-4 no-underline transition-colors hover:border-white/[0.14]">
           <span class="block text-[13px] font-semibold text-white">{tool.name}</span>
           <span class="mt-1 block line-clamp-2 text-[11.5px] leading-5 text-neutral-400">{tool.desc}</span>
         </a>

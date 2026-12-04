@@ -41,7 +41,7 @@ const columns = [
 ];
 ---
 
-<footer class="bg-[#0E0F10] px-5 pb-6 pt-16 md:px-8 md:pt-20 lg:px-10">
+<footer class="px-5 pt-16 md:px-8 md:pt-20 lg:px-10">
   <div class="mx-auto w-full max-w-[1180px] border-t border-white/[0.07] pt-14">
     <div class="grid gap-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.9fr)] lg:gap-16">
       <div class="max-w-[360px]">
@@ -74,7 +74,11 @@ const columns = [
 
     <div class="mt-14 flex flex-col gap-3 border-t border-white/[0.07] pb-2 pt-6 text-[11px] text-neutral-600 sm:flex-row sm:items-center sm:justify-between">
       <p>&copy; {currentYear} HateMyPDF. All rights reserved.</p>
-      <p>Local processing only. No accounts, no uploads, no watermarks.</p>
+      <p>Processing happens locally. Your files are never uploaded.</p>
     </div>
+  </div>
+
+  <div class="pointer-events-none mx-auto mt-10 h-[clamp(44px,15.5vw,212px)] w-full max-w-[1180px] select-none overflow-hidden" aria-hidden="true">
+    <span class="block text-center text-[clamp(44px,15.5vw,212px)] font-semibold leading-none tracking-[-0.065em] text-white/[0.12]">HateMyPDF</span>
   </div>
 </footer>

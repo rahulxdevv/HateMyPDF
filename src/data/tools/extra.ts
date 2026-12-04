@@ -124,7 +124,7 @@ export const extraTools: ExtraTool[] = [
     category: 'pdf',
     desc: 'Write replacement text on a PDF page, cover the old area and download the edited document.',
     kind: 'file',
-    file: { accept: 'application/pdf', label: 'PDF document', hint: 'Choose one PDF up to 400 MB.' },
+    file: { accept: 'application/pdf', label: 'PDF document', hint: 'Choose one PDF. Processing capacity depends on your browser and device.' },
     action: 'Save edited PDF',
     runner: 'pdf-text-editor',
     fields: [

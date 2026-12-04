@@ -134,7 +134,7 @@ That is why this site does not advertise a fixed "8x faster" multiplier, a per-f
 - **Small files** often finish in well under a second.
 - **Large scans and heavy PDFs** can take several seconds, especially on a phone.
 - **Rasterising pages** costs more than re-saving a document because every page has to be rendered.
-- **Available memory** matters more than the raw file size, and the tool caps a file at 400 MB.
+- **Available memory** matters more than the raw file size. There is no fixed site-wide upload cap, but individual tools and browsers still have practical limits.
 - **No upload wait** is a real benefit, but it is not the same as instant.
 
 ---

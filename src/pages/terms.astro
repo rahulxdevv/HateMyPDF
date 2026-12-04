@@ -78,7 +78,7 @@ const sections = [
   description="Terms of Service for using HateMyPDF browser-based utilities and local file processing tools."
 >
   <Header />
-  <main class="min-h-screen bg-[#0E0F10] px-5 pb-24 pt-[104px] text-[#E5E5E5] md:px-8 md:pt-[120px] lg:px-10">
+  <main class="min-h-screen px-5 pb-24 pt-[104px] text-[#E5E5E5] md:px-8 md:pt-[120px] lg:px-10">
     <div class="mx-auto grid w-full max-w-[1080px] gap-10 lg:grid-cols-[220px_1fr] lg:gap-16">
       <aside class="lg:sticky lg:top-28 lg:self-start">
         <h1 class="text-[32px] font-semibold leading-[1.05] tracking-[-0.04em] text-white sm:text-[38px]">
@@ -108,7 +108,7 @@ const sections = [
           {summaries.map((item) => {
             const Icon = item.icon;
             return (
-              <div class="rounded-xl border border-white/[0.07] bg-[#111214] p-4">
+              <div class="glass-card-surface rounded-xl border border-white/[0.07] p-4">
                 <Icon class="h-4 w-4 text-[#22c55e]" stroke-width={1.75} />
                 <p class="mt-3 text-[11.5px] font-medium text-white">{item.title}</p>
                 <p class="mt-1.5 text-[10.5px] leading-4 text-neutral-500">{item.desc}</p>

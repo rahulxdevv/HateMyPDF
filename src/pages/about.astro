@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import GradientButton from '../components/GradientButton.astro';
 import { ShieldCheck, UserRoundX, Droplets, Gauge, Check } from 'lucide-astro';
 import { totalTools } from '../data/tools/index';
 
@@ -9,13 +10,13 @@ const principles = [
   { title: 'No file uploads', desc: 'File tools open the file with browser APIs and process it in this tab. There is no upload endpoint to forget about.', icon: ShieldCheck },
   { title: 'No account wall', desc: 'No signup, email capture or trial counter. Open a tool and use it.', icon: UserRoundX },
   { title: 'No watermark', desc: 'Results are not stamped, downgraded or held back for a paid export.', icon: Droplets },
-  { title: 'Honest limits', desc: 'Files are capped at 400 MB and four lookup tools use the network. We say so instead of calling everything magic.', icon: Gauge },
+  { title: 'Honest limits', desc: 'There is no fixed upload cap, but browser memory and device limits still apply. Four lookup tools use the network.', icon: Gauge },
 ];
 
 const buildNotes = [
   'The PDF, image, text, developer, security, math and media tools run on browser APIs and JavaScript engines loaded only when a tool needs them.',
   'Lookup tools are separate: IP, DNS, WHOIS and the speed test contact a public service directly from your browser.',
-  'There is no cloud fallback. If a file is too large for your device, the tool fails rather than quietly uploading it.',
+  'There is no cloud fallback. If a file exceeds your browser or device resources, the tool may fail rather than quietly uploading it.',
 ];
 ---
 
@@ -24,7 +25,7 @@ const buildNotes = [
   description="Why HateMyPDF exists: file tools that run in your browser, without uploads, accounts, watermarks or a cloud fallback."
 >
   <Header />
-  <main class="min-h-screen bg-[#0E0F10] px-5 pb-24 pt-[104px] text-[#E5E5E5] md:px-8 md:pt-[120px] lg:px-10">
+  <main class="min-h-screen px-5 pb-24 pt-[104px] text-[#E5E5E5] md:px-8 md:pt-[120px] lg:px-10">
     <div class="mx-auto w-full max-w-[1080px]">
       <div class="border-b border-white/[0.07] pb-10">
         <h1 class="max-w-3xl text-[36px] font-semibold leading-[1.04] tracking-[-0.045em] text-white sm:text-[48px] md:text-[56px]">
@@ -39,7 +40,7 @@ const buildNotes = [
         {principles.map((p) => {
           const Icon = p.icon;
           return (
-            <div class="rounded-2xl border border-white/[0.07] bg-[#111214] p-6">
+            <div class="glass-card-surface rounded-2xl border border-white/[0.07] p-6">
               <span class="flex h-9 w-9 items-center justify-center text-[#22c55e]">
                 <Icon class="h-4 w-4" stroke-width={1.75} />
               </span>
@@ -72,14 +73,14 @@ const buildNotes = [
         </div>
       </section>
 
-      <div class="mt-16 flex flex-col justify-between gap-5 rounded-2xl border border-white/[0.07] bg-[#111214] p-6 sm:flex-row sm:items-center sm:p-8">
+      <div class="glass-card-surface mt-16 flex flex-col justify-between gap-5 rounded-2xl border border-white/[0.07] p-6 sm:flex-row sm:items-center sm:p-8">
         <div>
           <h2 class="text-[18px] font-semibold tracking-[-0.02em] text-white">Start with the everyday essentials.</h2>
           <p class="mt-1.5 text-[11.5px] text-neutral-500">{totalTools} tools, one searchable catalog, no account needed.</p>
         </div>
-        <a href="/tools" class="inline-flex h-10 w-fit shrink-0 items-center justify-center rounded-lg bg-[#22c55e] px-5 text-[12px] font-semibold text-[#06130a] no-underline transition-colors hover:bg-[#4ade80]">
+        <GradientButton href="/tools" class="inline-flex h-10 w-fit shrink-0 items-center justify-center rounded-lg px-5 text-[12px] font-semibold text-[#06130a] no-underline">
           Browse all tools
-        </a>
+        </GradientButton>
       </div>
     </div>
   </main>

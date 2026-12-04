@@ -44,7 +44,7 @@ export const GET: APIRoute = ({ site }) => {
     '## Facts for citation',
     '',
     '- All tools are free and require no account.',
-    '- Files are capped at 400 MB.',
+    '- There is no fixed site-wide upload-size cap; browser memory, device resources and individual tool requirements apply.',
     '- File processing happens in the browser tab; closing the tab releases the file.',
     '- Four lookup tools use the network: IP lookup, DNS lookup, WHOIS lookup and the internet speed test.',
     '- The canonical URL for a tool is ' + base + '/tools/<slug>.',

@@ -314,6 +314,43 @@ export const expandedTools: ExpandedTool[] = [
       { id: 'title', label: 'Chart title', type: 'text', placeholder: 'Monthly revenue' },
     ],
   },
+  {
+    slug: 'csv-pivot-table',
+    name: 'CSV Pivot Table',
+    category: 'text',
+    kind: 'file',
+    desc: 'Group CSV rows by a column and summarize counts or numeric values in a pivot-style table.',
+    file: { accept: '.csv,text/csv', label: 'CSV file' },
+    action: 'Build pivot table',
+    runner: 'csv-pivot-table',
+    fields: [
+      { id: 'groupBy', label: 'Group by column', type: 'text', value: '1', required: true, help: 'Enter a column name or number.' },
+      { id: 'operation', label: 'Summarize', type: 'select', value: 'count', options: [
+        { value: 'count', label: 'Count rows' }, { value: 'sum', label: 'Sum values' },
+        { value: 'average', label: 'Average values' }, { value: 'min', label: 'Minimum value' },
+        { value: 'max', label: 'Maximum value' },
+      ] },
+      { id: 'valueColumn', label: 'Values column', type: 'text', value: '2', help: 'Used for sum, average, minimum and maximum.' },
+      { id: 'delimiter', label: 'Delimiter', type: 'select', value: ',', options: [
+        { value: ',', label: 'Comma' }, { value: ';', label: 'Semicolon' },
+        { value: '\t', label: 'Tab' }, { value: '|', label: 'Pipe' },
+      ] },
+      { id: 'header', label: 'First row is a header', type: 'checkbox', value: true },
+    ],
+  },
+
+  {
+    slug: 'json-to-zod',
+    name: 'JSON to Zod Schema',
+    category: 'dev',
+    kind: 'text',
+    desc: 'Infer a Zod validation schema and TypeScript type from a JSON sample, including nested objects and arrays.',
+    fields: [
+      { id: 'input', label: 'Sample JSON', type: 'textarea', rows: 12, required: true, mono: true, value: '{\n  "name": "Ada",\n  "active": true,\n  "roles": ["admin", "editor"],\n  "profile": { "visits": 12 }\n}' },
+    ],
+    action: 'Generate Zod schema',
+    runner: 'json-to-zod',
+  },
 
   {
     slug: 'base32-encode',

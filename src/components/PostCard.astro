@@ -1,4 +1,6 @@
 ---
+import GradientButton from './GradientButton.astro';
+
 export interface Props {
   title: string;
   description: string;
@@ -23,7 +25,7 @@ const formattedDate = isValidDate
 const isoString = isValidDate ? dateObj.toISOString() : undefined;
 ---
 
-<article class="flex h-full flex-col justify-between rounded-xl border border-white/[0.07] bg-[#111214] p-6 transition-colors hover:border-white/[0.13]">
+<article class="glass-card-surface flex h-full flex-col justify-between rounded-xl border border-white/[0.07] p-6 transition-colors hover:border-white/[0.13]">
   <div>
     <div class="mb-4 flex items-center justify-between gap-3 text-[11px] text-neutral-500">
       {isoString ? <time datetime={isoString}>{formattedDate}</time> : <span>{formattedDate}</span>}
@@ -38,6 +40,6 @@ const isoString = isValidDate ? dateObj.toISOString() : undefined;
   </div>
 
   <div class="mt-6 border-t border-white/[0.07] pt-4">
-    <a href={'/blog/' + slug} class="inline-flex text-[12px] font-medium text-[#86efac] no-underline transition-colors hover:text-[#22c55e]">Read guide</a>
+    <GradientButton href={'/blog/' + slug} class="inline-flex h-9 items-center justify-center rounded-lg px-3 text-[12px] font-semibold text-[#06130a] no-underline whitespace-nowrap">Read guide</GradientButton>
   </div>
 </article>

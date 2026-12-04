@@ -1,27 +1,25 @@
 ---
-import { Boxes, LayoutGrid } from 'lucide-astro';
+import GradientButton from './GradientButton.astro';
 import { getTool, totalTools } from '../data/tools/index';
 
 const popular = ['compress-pdf', 'merge-pdf', 'png-to-jpg', 'json-formatter', 'word-counter'].map((slug) => getTool(slug)).filter(Boolean);
 ---
 
-<section class="relative flex min-h-[100svh] flex-col justify-center bg-[#0E0F10] px-5 pb-8 pt-[100px] text-center md:items-center md:px-8 md:pb-10 md:pt-[116px] lg:px-10">
+<section class="relative flex min-h-[100svh] flex-col justify-center px-5 pb-8 pt-[100px] text-center md:items-center md:px-8 md:pb-10 md:pt-[116px] lg:px-10">
   <div class="mx-auto flex w-full max-w-[980px] flex-col items-center">
-    <h1 class="max-w-[900px] text-[42px] font-semibold leading-[1.03] tracking-[-0.05em] text-white sm:text-[58px] md:text-[66px]">
-      The ultimate hub for <span class="text-[#22c55e]">file privacy.</span>
+    <h1 class="hero-title relative max-w-[900px] text-[42px] font-semibold leading-[1.03] tracking-[-0.05em] text-white sm:text-[58px] md:text-[66px]">
+      Free file tools that <span class="hero-tile">never upload your files.</span>
     </h1>
     <p class="mt-5 max-w-[620px] text-[14px] leading-7 text-neutral-400 sm:text-[15px]">
-      {totalTools} tools for PDFs, images, code, text, security, numbers and media. They run in your browser, so your files never leave this tab.
+      {totalTools} tools for PDFs, images, code, text, security, numbers and media. Each one runs in your browser, so your files stay on your device.
     </p>
     <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
-      <a href="/tools" class="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#22c55e] px-5 text-[12.5px] font-semibold text-[#06130a] no-underline transition-colors hover:bg-[#4ade80]">
-        <Boxes class="h-4 w-4" stroke-width={1.9} />
-        <span>Browse tools</span>
-      </a>
-      <a href="#tools" class="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-white/[0.12] bg-transparent px-5 text-[12.5px] font-medium text-neutral-200 no-underline transition-colors hover:border-white/[0.2] hover:bg-white/[0.04] hover:text-white">
-        <LayoutGrid class="h-4 w-4" stroke-width={1.9} />
-        <span>Browse categories</span>
-      </a>
+      <GradientButton href="/tools" class="inline-flex h-11 items-center justify-center rounded-lg px-5 text-[12.5px] font-semibold text-[#06130a] no-underline">
+        Browse tools
+      </GradientButton>
+      <GradientButton variant="secondary" href="#tools" class="inline-flex h-11 items-center justify-center rounded-lg px-5 text-[12.5px] font-medium text-neutral-200 no-underline transition-colors hover:text-white">
+        Browse categories
+      </GradientButton>
     </div>
     <div class="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11.5px] text-neutral-500">
       <span>Popular:</span>
@@ -29,7 +27,7 @@ const popular = ['compress-pdf', 'merge-pdf', 'png-to-jpg', 'json-formatter', 'w
         <a href={'/tools/' + tool.slug} class={'text-neutral-400 no-underline transition-colors hover:text-white' + (index > 2 ? ' hidden sm:inline' : '')}>{tool.name}</a>
       ))}
     </div>
-    <p class="mt-4 text-[10.5px] text-neutral-500">No uploads. No accounts. No watermarks.</p>
+    <p class="mt-4 text-[10.5px] text-neutral-500">Files are processed locally. No account is needed to start.</p>
     <a
       href="https://x.com/messages/compose?recipient_id=2104096983065731072&text=Hi%20Rahul%2C%20I%27d%20like%20to%20sponsor%20HateMyPDF."
       target="_blank"
@@ -41,3 +39,12 @@ const popular = ['compress-pdf', 'merge-pdf', 'png-to-jpg', 'json-formatter', 'w
     </a>
   </div>
 </section>
+
+<style>
+  .hero-tile {
+    color: transparent;
+    background-image: linear-gradient(90deg, #22c55e 0%, #4ade80 50%, #bbf7d0 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+  }
+</style>

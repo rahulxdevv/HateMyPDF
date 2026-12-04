@@ -48,7 +48,7 @@ const articleSchema = {
   jsonLd={articleSchema}
 >
   <Header />
-  <main class="min-h-screen bg-[#0E0F10] px-5 pb-24 pt-[104px] text-[#E5E5E5] md:px-8 md:pt-[120px] lg:px-10">
+  <main class="min-h-screen px-5 pb-24 pt-[104px] text-[#E5E5E5] md:px-8 md:pt-[120px] lg:px-10">
     <div class="mx-auto w-full max-w-[860px]">
       <nav aria-label="Breadcrumb" class="mb-8 flex items-center gap-2.5 text-[11px] text-neutral-500">
         <a href="/blog" class="no-underline transition-colors hover:text-white">Guides</a>
@@ -157,14 +157,16 @@ const articleSchema = {
   .blog-article-content code {
     font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
     font-size: 0.825em;
-    background-color: #111214;
+    background-color: rgba(17, 18, 20, 0.38);
     border: 1px solid rgba(255, 255, 255, 0.09);
     border-radius: 0.4rem;
     padding: 0.12rem 0.38rem;
     color: #e5e5e5;
   }
   .blog-article-content pre {
-    background-color: #111214 !important;
+    background-color: rgba(17, 18, 20, 0.22) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(1.35);
+    backdrop-filter: blur(14px) saturate(1.35);
     border: 1px solid rgba(255, 255, 255, 0.08) !important;
     border-radius: 0.85rem;
     padding: 1.15rem;
@@ -184,7 +186,7 @@ const articleSchema = {
     font-size: 0.8125rem;
   }
   .blog-article-content th {
-    background-color: #111214;
+    background-color: rgba(17, 18, 20, 0.22);
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     color: #ffffff;
     font-weight: 600;
