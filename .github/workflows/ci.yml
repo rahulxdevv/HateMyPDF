@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+
+      - name: Build and start site
+        run: docker compose -p hatemypdf-ci up --build -d --wait
+        env:
+          WEB_PORT: 18080
+
+      - name: Verify generated routes and static files
+        run: |
+          docker compose -p hatemypdf-ci exec -T site sh -ec '
+            root=/usr/share/nginx/html
+            for route in pdf convert dev security text seo math media daily resources recent; do
+              test -s "$root/$route/index.html"
+            done
+            for file in sitemap.xml robots.txt llms.txt rss.xml; do
+              test -s "$root/$file"
+            done
+            tool_pages=$(find "$root/tools" -mindepth 2 -maxdepth 2 -type f -name index.html | wc -l)
+            test "$tool_pages" -ge 800
+            echo "Verified $tool_pages generated tool pages"
+          '
+        env:
+          WEB_PORT: 18080
+
+      - name: Smoke-test HTTP responses
+        run: |
+          for path in / /tools/ /tools/csv-pivot-table/ /tools/json-to-zod/ /sitemap.xml /robots.txt /llms.txt /rss.xml; do
+            curl --fail --silent --show-error --output /dev/null "http://127.0.0.1:18080$path"
+            echo "OK $path"
+          done
+        env:
+          WEB_PORT: 18080
+
+      - name: Stop site
+        if: always()
+        run: docker compose -p hatemypdf-ci down --volumes --remove-orphans
+        env:
+          WEB_PORT: 18080
