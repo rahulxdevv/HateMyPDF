@@ -4,7 +4,7 @@ Fast, privacy-first, 100% in-browser PDF manipulation, file conversion, and deve
 
 Every tool executes locally inside your web browser using HTML5 Canvas, WebAssembly (WASM), and `pdf-lib`. Your documents, images, and data never leave your device.
 
-<img width="1366" height="768" alt="HateMyPDF homepage" src="https://github.com/user-attachments/assets/7802c60e-3538-47aa-b747-14f002e1eb07" />
+<img width="1366" height="703" alt="image" src="https://github.com/user-attachments/assets/5a2d84c9-ba35-4381-953c-d24deaa9a89c" />
 
 Built and maintained by [Rahul (@rahulxdevv)](https://github.com/rahulxdevv).
 
